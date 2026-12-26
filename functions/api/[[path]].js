@@ -10,8 +10,10 @@ async function proxy(request) {
   for (const [k, v] of request.headers) {
     const lk = k.toLowerCase();
     if (lk === "host" || lk.startsWith("cf-") || lk === "x-forwarded-proto" || lk === "x-forwarded-for" || lk === "x-real-ip") continue;
+    if (lk === "user-agent" || lk.startsWith("sec-") || lk === "referer" || lk === "origin" || lk === "accept-language" || lk === "cookie" || lk === "priority") continue;
     headers.set(k, v);
   }
+  headers.set("User-Agent", "tmb-pages-proxy/1.0");
 
   let body = null;
   if (request.method !== "GET" && request.method !== "HEAD") body = await request.arrayBuffer();
