@@ -319,3 +319,76 @@ main{padding:16px 24px 30px;display:grid;gap:16px;grid-template-columns:330px 1f
 .role-user [data-act="rename"],.role-user [data-act="protect"],.role-user [data-act="delete"],.role-user [data-act="folder"],.role-user [data-act="addmail"],.role-user [data-act="delmsg"]{display:none!important}
 .traceBody{background:#203a52;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:12.5px;
   white-space:pre-wrap;word-break:break-word;line-height:1.7;max-height:40vh;overflow:auto;color:#cfe0ea}
+
+/* ===== 登录门 v2：科技感（保留原配色/素材/结构） ===== */
+.gate{
+  overflow:hidden;
+  background:
+    radial-gradient(900px 520px at 50% -12%, rgba(116,247,202,.18), transparent 62%),
+    radial-gradient(760px 460px at 88% 112%, rgba(110,205,255,.16), transparent 60%),
+    linear-gradient(180deg,#0d2132 0%, #15344d 55%, #10283c 100%);
+}
+.gate::before{ /* 细网格 */
+  content:""; position:absolute; inset:0; pointer-events:none;
+  background-image:
+    linear-gradient(rgba(116,247,202,.075) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(116,247,202,.075) 1px, transparent 1px);
+  background-size:44px 44px;
+  -webkit-mask-image:radial-gradient(ellipse 68% 62% at 50% 46%, #000 15%, transparent 100%);
+  mask-image:radial-gradient(ellipse 68% 62% at 50% 46%, #000 15%, transparent 100%);
+  animation:gateGrid 22s linear infinite;
+}
+@keyframes gateGrid{ to{ background-position:44px 44px, 44px 44px; } }
+.gateBox{
+  position:relative; overflow:hidden;
+  background:linear-gradient(180deg, rgba(37,70,102,.88), rgba(22,48,70,.92));
+  border:1px solid rgba(116,247,202,.38);
+  border-radius:16px;
+  padding:30px 24px 22px;
+  box-shadow:0 28px 70px rgba(0,0,0,.55), 0 0 60px rgba(116,247,202,.08), inset 0 1px 0 rgba(255,255,255,.06);
+  backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+}
+.gateBox::before, .gateBox::after{ /* 两角科技划线 */
+  content:""; position:absolute; width:20px; height:20px; border:2px solid var(--hot); opacity:.7; pointer-events:none;
+}
+.gateBox::before{ left:7px; top:7px; border-right:0; border-bottom:0; border-top-left-radius:6px; }
+.gateBox::after{ right:7px; bottom:7px; border-left:0; border-top:0; border-bottom-right-radius:6px; }
+.gateScan{
+  position:absolute; left:10%; right:10%; top:0; height:1px; pointer-events:none;
+  background:linear-gradient(90deg, transparent, rgba(116,247,202,.85), transparent);
+  opacity:0; animation:gateScan 4.8s linear infinite;
+}
+@keyframes gateScan{ 0%{ top:8%; opacity:0; } 12%{ opacity:.55; } 100%{ top:92%; opacity:0; } }
+.gateLogo{
+  font-size:38px; font-weight:800; letter-spacing:10px; text-indent:10px;
+  background:linear-gradient(180deg,#ffffff 0%, #a9fbe3 55%, #74f7ca 100%);
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+  filter:drop-shadow(0 0 16px rgba(116,247,202,.35));
+}
+.gateSub{ margin:8px 0 18px; letter-spacing:.5px; }
+.gateSub b{ color:var(--hot); font-weight:600; }
+.gateBox .keyin{
+  background:rgba(8,22,34,.6);
+  border:1px solid rgba(116,247,202,.25);
+  border-radius:10px; padding:11px 12px;
+  letter-spacing:.5px; transition:border-color .18s, box-shadow .18s, background .18s;
+}
+.gateBox .keyin::placeholder{ color:#7f9cb2; }
+.gateBox .keyin:focus{
+  outline:none; background:rgba(8,26,40,.82);
+  border-color:var(--hot);
+  box-shadow:0 0 0 3px rgba(116,247,202,.12), 0 0 20px rgba(116,247,202,.16);
+}
+.gateBox #lgGo{
+  background:linear-gradient(180deg,#93fcdb 0%, #58e6b6 100%);
+  color:#04201a; border-radius:10px; letter-spacing:3px; font-size:14px;
+  box-shadow:0 10px 24px rgba(116,247,202,.22);
+  transition:filter .15s, box-shadow .15s, transform .05s;
+}
+.gateBox #lgGo:hover{ filter:brightness(1.07); box-shadow:0 12px 30px rgba(116,247,202,.34); }
+.gateBox #lgGo:active{ transform:translateY(1px); }
+.gateBox #lgGo:disabled{ filter:grayscale(.3); }
+.gateBox .hint{ color:#9fbdd2; }
+@media (prefers-reduced-motion: reduce){
+  .gate::before, .gateScan{ animation:none; }
+}
