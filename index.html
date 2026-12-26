@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TMB</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- 左侧反馈小箭头 + 抽屉 -->
+<div id="fbTab" class="fbtab" title="意见反馈">›</div>
+<div id="fbPanel" class="fbpanel">
+  <div class="fbhead">📮 意见反馈<button class="ghost small sp" id="fbClose">收起</button></div>
+  <div class="fbhint">有问题、Bug、想加的功能都可以写 → 会发给管理员，管理员收到就来修。</div>
+  <textarea id="fbText" placeholder="写点什么…（发送后内容会发到 xiaozuatre@163.com）"></textarea>
+  <div class="fbfoot"><span class="hint" id="fbState"></span><button class="small" id="fbSend">发送反馈</button></div>
+</div>
+
+<header>
+  <h1>TMB<span class="ver" id="verLabel">v10.7</span></h1>
+  <span class="tag" id="stat">加载中…</span>
+  <span class="tag" id="healthTag">端口：—</span>
+  <span class="tag" id="whoTag" style="display:none"></span>
+  <input id="q" placeholder="搜索地址 / 邮件 / 验证码…" autocomplete="off">
+  <div class="acts">
+    <button class="adminonly" id="btnNew">＋ 开新地址</button>
+    <button class="ghost adminonly" id="btnUsers">👥 用户</button>
+    <button class="ghost" id="btnUpdates">🔔 更新<span class="bdot" id="updDot" style="display:none"></span></button>
+    <button class="ghost adminonly" id="btnMaint">🛠 维护</button>
+    <button class="ghost adminonly" id="btnSite">👷 施工现场</button>
+    <button class="ghost adminonly" id="btnMail">✉ 写信</button>
+    <button class="ghost adminonly" id="btnSrv">🌐 服务器</button>
+    <button class="ghost adminonly" id="btnPorts">🔌 端口检测</button>
+    <button class="ghost adminonly" id="autoBtn">🛡 自动维护</button>
+    <button class="ghost" id="btnRefresh">刷新</button>
+    <button class="ghost small" id="btnLogout">退出</button>
+  </div>
+</header>
+
+<div id="latest" class="latest" style="display:none"></div>
+<div id="emgBar" class="emgbar" style="display:none"></div>
+<div id="ctrlBar" class="ctrlbar" style="display:none"></div>
+<div id="ctrlWatch" class="ctrlwatch" style="display:none"></div>
+
+<section id="portsPanel" class="panel" style="display:none">
+  <div class="ptitle">
+    <b>邮箱端口状态</b>
+    <span class="tag" id="portSummary">—</span>
+    <span class="tag">绿=正常 · 黄=有Bug · 红=断线</span>
+    <button class="ghost small sp" id="btnPortCheck">重新检测</button>
+  </div>
+  <div id="portList"></div>
+</section>
+
+<main>
+  <aside class="card">
+    <div class="colhead">
+      地址池 <span id="addrCount"></span>
+      <button class="mini" id="btnCopyAll">📋 复制全部</button>
+      <button class="mini" id="btnReadAll">✓ 全部已读</button>
+      <button class="mini" id="btnOnlyMail" title="只看有邮件的地址">📬 只看有邮件</button>
+      <button class="mini" id="btnOnlyUnread" title="只看有未读邮件的地址">📩 只看未读</button>
+    </div>
+    <div id="accs"></div>
+  </aside>
+  <section class="card">
+    <div id="inboxHead"></div>
+    <div id="inbox" class="empty">选一个地址</div>
+  </section>
+</main>
+
+<!-- ===== 弹窗们 ===== -->
+<div id="dlgModal" class="modal" style="display:none;z-index:10050">
+  <div class="modalBox" style="width:min(440px,100%)">
+    <div class="mhead"><b id="dlgTitle">提示</b><button class="ghost small sp" id="dlgX">关闭 ✕</button></div>
+    <div class="tabc">
+      <div id="dlgMsg" style="font-size:13.5px;line-height:1.7;white-space:pre-wrap"></div>
+      <input id="dlgInput" type="text" style="display:none;width:100%;margin-top:10px;box-sizing:border-box" class="keyin">
+      <div style="margin-top:14px;display:flex;gap:8px;justify-content:flex-end">
+        <button class="ghost small" id="dlgCancel">取消</button>
+        <button class="small" id="dlgOk">确定</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="modal" class="modal" style="display:none">
+  <div class="modalBox">
+    <div class="mhead">
+      <b>🔄 更新中心</b><span class="tag" id="verTag">—</span>
+      <button class="ghost small sp" id="updClose">关闭 ✕</button>
+    </div>
+    <div id="updWelcome" style="margin:8px 0 4px;padding:8px 12px;border-radius:8px;background:#123a2a;border:1px solid #2f8f5c;color:#bff3d2;font-size:13px;font-weight:700"></div>
+    <div class="tabs">
+      <div class="tab on" id="tabBtn-changelog" data-tab="changelog">更新日志</div>
+      <div class="tab" id="tabBtn-bugs" data-tab="bugs">Bug 日志</div>
+      <div class="tab" id="tabBtn-logs" data-tab="logs">最近日志</div>
+    </div>
+    <div id="tab-changelog" class="tabc"></div>
+    <div id="tab-bugs" class="tabc" style="display:none"></div>
+    <div id="tab-logs" class="tabc" style="display:none"></div>
+  </div>
+</div>
+
+<div id="keyModal" class="modal" style="display:none;z-index:310">
+  <div class="modalBox" style="width:min(430px,100%)">
+    <div class="mhead"><b>🛠 进入维护模式</b><button class="ghost small sp" id="keyClose">关闭 ✕</button></div>
+    <div class="tabc">
+      <div class="hint" style="margin-bottom:10px">维护需要卡密，请输入：</div>
+      <input id="keyInput" class="keyin" placeholder="输入卡密…" autocomplete="off">
+      <div id="keyErr" class="keyerr" style="display:none"></div>
+      <div style="margin-top:14px;display:flex;gap:8px;justify-content:flex-end">
+        <button class="ghost small" id="keyCancel">取消</button>
+        <button class="small" id="keySubmit">进入维护</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="srvModal" class="modal" style="display:none;z-index:330">
+  <div class="modalBox" style="width:min(480px,100%)">
+    <div class="mhead"><b>🌐 服务器地址</b><button class="ghost small sp" id="srvClose">关闭 ✕</button></div>
+    <div class="tabc">
+      <div class="hint" style="margin-bottom:8px">填小邮局的服务地址（例：http://127.0.0.1:8086）。留空＝用当前页面的地址。</div>
+      <input id="srvInput" class="keyin" placeholder="http://127.0.0.1:8086" autocomplete="off">
+      <div style="margin-top:10px;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
+        <button class="ghost small" id="srvSame">用当前页面地址</button>
+        <button class="small" id="srvGo">保存并连接</button>
+      </div>
+      <div id="srvErr" class="keyerr" style="display:none"></div>
+      <div class="hint" style="margin-top:14px">已保存的地址（点「连接」连过去）：</div>
+      <div id="srvList" style="margin-top:6px"></div>
+    </div>
+  </div>
+</div>
+
+<div id="mailModal" class="modal" style="display:none;z-index:330">
+  <div class="modalBox" style="width:min(560px,100%)">
+    <div class="mhead"><b>✉ 写信</b><span class="tag" id="smtpTag">—</span><button class="ghost small sp" id="mailClose">关闭 ✕</button></div>
+    <div class="tabc">
+      <div id="smtpWarn" class="hint" style="display:none;color:var(--yellow);margin-bottom:10px"></div>
+      <div class="hint" style="margin-bottom:4px">收件人</div>
+      <input id="mailTo" class="keyin" placeholder="someone@163.com" autocomplete="off">
+      <div class="hint" style="margin:10px 0 4px">主题</div>
+      <input id="mailSubj" class="keyin" placeholder="主题" autocomplete="off">
+      <div class="hint" style="margin:10px 0 4px">正文</div>
+      <textarea id="mailBody" class="keyin" rows="6" placeholder="写点什么…" style="resize:vertical;font-family:inherit"></textarea>
+      <div id="mailErr" class="keyerr" style="display:none"></div>
+      <div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end">
+        <button class="ghost small" id="mailCancel">取消</button>
+        <button class="small" id="mailSendBtn">发送</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="maintReqModal" class="modal" style="display:none;z-index:330">
+  <div class="modalBox" style="width:min(440px,100%)">
+    <div class="mhead"><b>🛠 维护</b><button class="ghost small sp" id="reqClose">关闭 ✕</button></div>
+    <div class="tabc">
+      <div style="font-size:13px;line-height:1.7">点「请求维护」后，云端就会开始一次更新维护；<br>然后你就可以退出操控了。</div>
+      <div class="hint" style="margin-top:10px">想看施工过程？用「👷 施工现场」输入授权码进去，那里有很多小鼠标正在干活，日志一直跳动更新。</div>
+      <div id="reqState" style="margin-top:10px;font-size:12.5px"></div>
+      <div style="margin-top:14px;display:flex;gap:8px;justify-content:flex-end">
+        <button class="ghost small" id="reqCancel">取消</button>
+        <button class="small" id="reqSend">请求维护</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 新：添加邮件 -->
+<div id="addMailModal" class="modal" style="display:none;z-index:340">
+  <div class="modalBox" style="width:min(560px,100%)">
+    <div class="mhead"><b>➕ 添加邮件</b><span class="tag" id="amAddr">—</span><button class="ghost small sp" id="amClose">关闭 ✕</button></div>
+    <div class="tabc">
+      <div class="hint" style="margin-bottom:8px">手动往当前地址里加一封邮件（比如别处收到的验证码）。加完就能在列表里看到，也可以点「🔎 回溯」查看完整信息。</div>
+      <div class="hint" style="margin:8px 0 4px">发件人</div>
+      <input id="amFrom" class="keyin" placeholder="service@example.com" autocomplete="off">
+      <div class="hint" style="margin:8px 0 4px">主题</div>
+      <input id="amSubj" class="keyin" placeholder="注册验证码" autocomplete="off">
+      <div class="hint" style="margin:8px 0 4px">正文</div>
+      <textarea id="amBody" class="keyin" rows="4" placeholder="验证码为：123456" style="resize:vertical;font-family:inherit"></textarea>
+      <div class="hint" style="margin:8px 0 4px">验证码（留空会自动从主题/正文里抽）</div>
+      <input id="amCode" class="keyin" placeholder="留空自动识别" autocomplete="off">
+      <div id="amErr" class="keyerr" style="display:none"></div>
+      <div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end">
+        <button class="ghost small" id="amCancel">取消</button>
+        <button class="small" id="amSubmit">添加</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 新：邮件回溯 -->
+<div id="traceModal" class="modal" style="display:none;z-index:345">
+  <div class="modalBox" style="width:min(600px,100%)">
+    <div class="mhead"><b>🔎 邮件回溯</b><span class="tag" id="traceTag">—</span><button class="ghost small sp" id="traceClose">关闭 ✕</button></div>
+    <div class="tabc" id="traceBox"></div>
+  </div>
+</div>
+
+<!-- 维护现场 -->
+<div id="maintScene">
+  <div class="mstop">
+    <b>🛠 维护模式 · 正在更新界面</b>
+    <span class="tag" id="msStep">准备中…</span>
+    <span class="tag" id="msPct">0%</span>
+    <button class="ghost small sp" id="msExit">退出维护</button>
+  </div>
+  <div class="mstageWrap"><div id="mstage"></div></div>
+  <div class="mslog" id="mslog"></div>
+</div>
+
+<!-- 紧急修复模式（非 web 端口断线） -->
+<div id="emgPage" class="emgpage" style="display:none">
+  <div class="emgwrap">
+    <div class="emgicon">🚨</div>
+    <div class="emgt">紧急修复模式</div>
+    <div class="emgh" id="emgHeadline">监测到「…」端口掉，紧急停机启动，开始修复</div>
+    <div class="emgsub">所有邮件已屏蔽 —— 端口都没了，暂时收不到信</div>
+    <div class="emgsec">报错原因</div>
+    <div class="emgbox" id="emgReason"></div>
+    <div class="emgsec">运行日志</div>
+    <div class="emgbox emglog" id="emgLog"></div>
+  </div>
+</div>
+
+<!-- PE 系统（web 端口断线） -->
+<div id="peBlack" class="peblack" style="display:none">
+  <div id="peBoot" class="peboot" style="display:none">运行&nbsp;&nbsp;端口已损坏，正在进入 PE 系统…</div>
+</div>
+<div id="pePage" class="pepage" style="display:none">
+  <div class="pewrap">
+    <div class="pebar">🛡 PE 系统 <span class="pesub">隔离系统 · 端口损坏恢复模式</span></div>
+    <div class="pehead" id="peHead"></div>
+    <div class="pestat" id="peStat"></div>
+    <div class="pelist" id="peList"></div>
+    <div class="penote" id="peNote">主机正在维修… 修好后会自动重启回小邮局。PE 模式下可以看邮件，⛔ 不能发信。</div>
+  </div>
+</div>
+
+<!-- 修复页面（约 15 秒后弹出） -->
+<div id="fixPage" class="fixpage" style="display:none">
+  <div class="fixwrap">
+    <div class="fixtitle">🔧 正在修复</div>
+    <div class="fixsub" id="fixSub">端口已损坏 · 主机正在抢修…</div>
+    <div class="fixbar"><div class="fixbarin"></div></div>
+    <div class="fixlog" id="fixLog"></div>
+  </div>
+</div>
+
+<div id="banPage" class="banpage" style="display:none">
+  <div class="bn-top">
+    <div class="bn-title">⛔ 你已被封禁</div>
+    <div class="bn-sub">请向管理员反馈</div>
+    <div class="bn-action">
+      <button id="bnFbBtn" class="bn-btn">📨 向管理员反馈</button>
+      <span id="bnFbState" class="bn-state"></span>
+    </div>
+    <div class="bn-count-line"><span id="bnCntLabel">密钥销毁倒计时</span> <b id="bnCount">15</b> 秒</div>
+    <div class="bn-bar"><div id="bnProg" class="bn-bar-in"></div></div>
+    <div id="bnDestroyed" class="bn-destroyed" style="display:none">💥 密钥销毁中…</div>
+    <button id="bnCloseBtn" class="bn-close">✕ 关闭页面</button>
+  </div>
+  <div class="bn-main">
+    <div class="bn-console">
+      <div class="bn-chead">■ 运行框 — TMB 服务控制台（真实日志）</div>
+      <div id="bnLog" class="bn-log"></div>
+    </div>
+  </div>
+  <div class="bn-bottom">
+    <div id="bnStrip" class="bn-strip">▸ 运行日志（点击展开）</div>
+    <div id="bnStripOpen" class="bn-strip-open"><div id="bnLog2" class="bn-log"></div></div>
+  </div>
+</div>
+
+<div id="ctrlModal" class="ctrlmask" style="display:none">
+  <div class="ctrlbox">⏳ <span class="who" id="ctrlWho">管理员</span> 正在进行操作…<div class="hint" style="margin-top:8px">请稍候，操作结束会自动恢复</div></div>
+</div>
+
+<div id="loginGate" class="gate" style="display:none">
+  <div class="gateBox">
+    <div class="gateLogo">TMB</div>
+    <div class="gateSub">请输入 <b>密钥</b> 和 <b>16 位密码</b> 进入</div>
+    <input id="lgKey" class="keyin" placeholder="密钥（例：TMB-XXXX-XXXX）" autocomplete="off">
+    <input id="lgPwd" class="keyin" placeholder="密码（XXXX-XXXX-XXXX-XXXX）" autocomplete="off" style="margin-top:10px">
+    <div id="lgErr" class="keyerr" style="display:none"></div>
+    <button id="lgGo" style="width:100%;margin-top:14px;padding:11px">进入 TMB</button>
+    <div class="hint" style="margin-top:10px;text-align:center">没有密钥？找服务器管理员要 · 每个用户只能看到自己的邮箱</div>
+  </div>
+</div>
+
+<div id="usersModal" class="modal" style="display:none;z-index:350">
+  <div class="modalBox" style="width:min(720px,100%)">
+    <div class="mhead"><b>👥 用户 &amp; 登录记录</b><button class="ghost small sp" id="usClose">关闭 ✕</button></div>
+    <div class="tabc">
+      <div class="hint">新建用户会生成：密钥（TMB-XXXX-XXXX）+ 16 位密码（XXXX-XXXX-XXXX-XXXX，每 4 位一组，含大写字母和数字，4 组互不相同）。用户只能看到分配给自己的邮箱。</div>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center">
+        <input id="nuName" class="keyin" placeholder="名字（例：小明）" style="flex:1;min-width:140px">
+        <button class="small" id="nuCreate">＋ 生成新用户</button>
+      </div>
+      <div id="nuAddrs" style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px"></div>
+      <div id="userList" style="margin-top:12px"></div>
+      <div class="hint" style="margin-top:14px">🕘 最近登录记录</div>
+      <div id="loginLog" class="logblock" style="margin-top:6px"></div>
+    </div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
