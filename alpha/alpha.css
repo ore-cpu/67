@@ -1,0 +1,577 @@
+/* =========================================================================
+   TMB 小邮局 · Alpha 16.1 · 极光玻璃（Aurora Glass）
+   —— 与 Beta 完全不同的一套视觉：整页白色玻璃 + 极光底纹 + 浮岛顶栏
+   —— 只改样式，逻辑仍旧全部走 app.js / alpha.js
+   ========================================================================= */
+
+:root{
+  --ink:#182740;
+  --ink2:#3d5372;
+  --ink3:#6c7f98;
+  --line:rgba(28,52,92,.10);
+  --line2:rgba(28,52,92,.16);
+  --glass:rgba(255,255,255,.72);
+  --glass2:rgba(255,255,255,.86);
+  --edge:rgba(255,255,255,.92);
+  --a1:#4f8bff;
+  --a2:#8b6cff;
+  --a3:#3fd0d8;
+  --grad:linear-gradient(135deg,#4f8bff 0%,#8b6cff 55%,#3fd0d8 100%);
+  --gradsoft:linear-gradient(135deg,rgba(79,139,255,.14),rgba(139,108,255,.13) 55%,rgba(63,208,216,.12));
+  --shadow:0 18px 44px rgba(34,60,118,.09),0 2px 6px rgba(34,60,118,.05);
+  --shadow2:0 28px 66px rgba(34,60,118,.16);
+  --r:26px;
+}
+
+/* ---------------- 整页：白色玻璃 + 极光 ---------------- */
+html,body{background:#f2f6fd}
+body.alpha{
+  color:var(--ink);
+  background:
+    radial-gradient(1000px 700px at 6% -8%,rgba(79,139,255,.30),transparent 62%),
+    radial-gradient(860px 620px at 98% 2%,rgba(139,108,255,.26),transparent 60%),
+    radial-gradient(980px 760px at 70% 106%,rgba(63,208,216,.22),transparent 62%),
+    radial-gradient(700px 520px at 40% 46%,rgba(255,255,255,.85),transparent 70%),
+    linear-gradient(180deg,#fafcff 0%,#eff5ff 48%,#e9f2fd 100%);
+  background-attachment:fixed;
+  min-height:100vh;
+  font-family:"Segoe UI Variable Text","Segoe UI","Microsoft YaHei UI","Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;font-size:13.5px;letter-spacing:.15px;
+}
+body.alpha::before{
+  content:"";position:fixed;inset:-10%;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(closest-side at 22% 30%,rgba(79,139,255,.20),transparent),
+    radial-gradient(closest-side at 78% 62%,rgba(139,108,255,.16),transparent),
+    radial-gradient(closest-side at 52% 88%,rgba(63,208,216,.14),transparent);
+  filter:blur(28px);opacity:.8;
+  animation:auroraDrift 34s ease-in-out infinite alternate;
+}
+@keyframes auroraDrift{
+  0%{transform:translate3d(-2%,-2%,0) scale(1)}
+  50%{transform:translate3d(3%,2%,0) scale(1.06)}
+  100%{transform:translate3d(-1%,3%,0) scale(1.02)}
+}
+body.alpha::after{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.5;
+  background-image:radial-gradient(rgba(28,52,92,.055) 1px,transparent 1px);
+  background-size:22px 22px;
+}
+body.alpha header,body.alpha main,body.alpha .latest{position:relative;z-index:2}
+
+/* ---------------- 顶栏：浮岛 ---------------- */
+body.alpha header{
+  position:sticky;top:10px;z-index:40;
+  margin:8px 12px 0;padding:8px 14px;
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  border-radius:22px;border:1px solid var(--edge);
+  background:linear-gradient(180deg,rgba(255,255,255,.90),rgba(255,255,255,.70));
+  backdrop-filter:blur(24px) saturate(1.25);-webkit-backdrop-filter:blur(24px) saturate(1.25);
+  box-shadow:0 0 0 1px rgba(28,52,92,.05),0 16px 40px rgba(34,60,118,.13),inset 0 1px 0 #fff;
+}
+body.alpha .brand{display:flex;flex-direction:row;align-items:baseline;gap:10px}
+body.alpha .brandT{
+  font-size:22px;font-weight:800;letter-spacing:.2px;line-height:1.12;
+  background:linear-gradient(115deg,#132241,#2f5bb7 55%,#6c4fd0);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+body.alpha .brandS{
+  font-size:10.5px;font-weight:800;letter-spacing:3.4px;color:#93a3b8;text-transform:none;
+}
+body.alpha .ver{font-size:11.5px;color:var(--ink3);letter-spacing:.6px;font-variant-numeric:tabular-nums}
+body.alpha .bchip,body.alpha .tag{
+  font-size:11px;font-weight:800;letter-spacing:1.2px;padding:4px 10px;border-radius:999px;
+  color:#2a4d92;background:linear-gradient(135deg,rgba(79,139,255,.16),rgba(139,108,255,.14));
+  border:1px solid rgba(79,139,255,.24);
+}
+body.alpha #q{
+  flex:1 1 220px;min-width:180px;height:40px;padding:0 16px;border-radius:999px;
+  border:1px solid var(--line2);background:rgba(255,255,255,.82);color:var(--ink);
+  font-size:13.5px;outline:none;box-shadow:inset 0 1px 0 #fff;
+}
+body.alpha #q::placeholder{color:#9fb0c6}
+body.alpha #q:focus{border-color:rgba(79,139,255,.55);box-shadow:0 0 0 4px rgba(79,139,255,.13)}
+
+/* ---------------- 按钮族 ---------------- */
+body.alpha button{
+  border-radius:999px;border:1px solid transparent;font-weight:700;font-size:13px;
+  letter-spacing:.2px;transition:transform .16s,box-shadow .2s,background .2s,border-color .2s,color .18s;
+}
+body.alpha button:not(.ghost):not(.mini):not(.railbtn):not(.railtoggle):not(.copy):not(.bn-capbtn):not(.bn-btn):not(.ibtn){
+  color:#fff;background:var(--grad);border:0;
+  box-shadow:0 10px 24px rgba(79,111,255,.28),inset 0 1px 0 rgba(255,255,255,.36);
+}
+body.alpha button:not(.ghost):not(.mini):not(.railbtn):not(.railtoggle):not(.copy):not(.bn-capbtn):not(.bn-btn):not(.ibtn):hover{
+  transform:translateY(-1px);box-shadow:0 14px 30px rgba(79,111,255,.34),inset 0 1px 0 rgba(255,255,255,.42);
+}
+body.alpha button.ghost{
+  color:#37507a;background:rgba(255,255,255,.72);border:1px solid var(--line2);
+  box-shadow:0 6px 16px rgba(34,60,118,.06),inset 0 1px 0 #fff;
+}
+body.alpha button.ghost:hover{background:#fff;color:#1d4ea8;border-color:rgba(79,139,255,.40)}
+body.alpha .mini,body.alpha .copy{
+  border-radius:999px;border:1px solid rgba(79,139,255,.26);background:rgba(255,255,255,.78);
+  color:#2a4d92;font-size:12px;padding:4px 11px;font-weight:700;
+}
+body.alpha .mini:hover,body.alpha .copy:hover{background:#fff;box-shadow:0 6px 16px rgba(79,139,255,.16)}
+
+/* ---------------- 左侧拉手（原地不动，不镜像） ---------------- */
+body.alpha .railtoggle{
+  position:fixed;left:0;top:50%;transform:translateY(-50%);
+  width:34px;height:112px;padding:0;border-radius:0 18px 18px 0;
+  background:linear-gradient(180deg,rgba(255,255,255,.96),rgba(236,244,255,.90));
+  border:1px solid rgba(79,139,255,.26);border-left:0;border-right:0;
+  color:#3f6fd8;font-size:20px;font-weight:800;line-height:1;
+  box-shadow:8px 0 26px rgba(34,60,118,.14);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  z-index:126;display:flex;align-items:center;justify-content:center;
+  transition:background .18s,color .18s,box-shadow .24s;
+}
+body.alpha .railtoggle::after{
+  content:"";position:absolute;right:-1px;top:14px;bottom:14px;width:2px;border-radius:2px;
+  background:linear-gradient(180deg,rgba(79,139,255,.0),rgba(79,139,255,.55),rgba(139,108,255,.0));
+}
+body.alpha .railtoggle:hover{color:#1d4ea8;box-shadow:12px 0 34px rgba(79,111,255,.26);background:#fff}
+body.alpha.railOpen .railtoggle{background:#fff;box-shadow:4px 0 18px rgba(34,60,118,.10)}
+
+/* ---------------- 功能栏：通高玻璃抽屉 ---------------- */
+body.alpha .rail{
+  position:fixed;left:0;top:10px;width:280px;height:auto;max-height:calc(100vh - 20px);overflow:auto;
+  transform:translateX(-108%);
+  transition:transform .34s cubic-bezier(.24,.86,.28,1);
+  padding:12px 14px 10px 48px;z-index:125;display:flex;flex-direction:column;gap:2px;
+  background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(246,250,255,.92) 55%,rgba(240,246,255,.95));
+  border:1px solid rgba(255,255,255,.92);border-left:0;
+  border-radius:0 32px 32px 0;
+  backdrop-filter:blur(30px) saturate(1.35);-webkit-backdrop-filter:blur(30px) saturate(1.35);
+  box-shadow:30px 16px 70px rgba(26,52,102,.18),inset -1px 0 0 rgba(255,255,255,.85);
+}
+body.alpha.railOpen .rail{transform:translateX(0)}
+
+body.alpha .railhead{
+  font-size:10.5px;font-weight:800;letter-spacing:3.6px;color:#9dabc0;text-transform:uppercase;
+  padding:2px 8px 8px 8px;position:relative;
+}
+body.alpha .railhead::after{
+  content:"";position:absolute;left:10px;right:70px;bottom:4px;height:1px;
+  background:linear-gradient(90deg,rgba(79,139,255,.35),rgba(139,108,255,.08),transparent);
+}
+body.alpha .railbtn{
+  position:relative;display:flex;align-items:center;gap:11px;width:100%;text-align:left;
+  background:transparent;border:1px solid transparent;color:#2c3f5c;
+  padding:7px 11px;border-radius:14px;font-size:13.5px;font-weight:650;line-height:1.4;
+}
+body.alpha .railbtn::before{
+  content:"";position:absolute;left:0;top:50%;transform:translateY(-50%) scaleY(.2);
+  width:3px;height:24px;border-radius:3px;background:var(--grad);opacity:0;transition:.2s;
+}
+body.alpha .railbtn i{
+  font-style:normal;flex:0 0 auto;width:30px;height:30px;display:flex;align-items:center;justify-content:center;
+  font-size:14px;border-radius:11px;color:#2c6bed;
+  background:linear-gradient(135deg,rgba(79,139,255,.22),rgba(139,108,255,.15));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 1px 3px rgba(79,111,255,.10);
+}
+body.alpha .railbtn:hover{
+  background:rgba(255,255,255,.92);border-color:rgba(79,139,255,.22);color:#1d3f7d;
+  box-shadow:0 10px 24px rgba(34,60,118,.09);
+}
+body.alpha .railbtn:hover::before{opacity:1;transform:translateY(-50%) scaleY(1)}
+body.alpha .railbtn.on{background:rgba(79,139,255,.10);border-color:rgba(79,139,255,.26);color:#1d3f7d}
+body.alpha .railbtn.on::before{opacity:1;transform:translateY(-50%) scaleY(1)}
+body.alpha .railbtn.on i{background:var(--grad);color:#fff;box-shadow:0 6px 14px rgba(79,111,255,.30)}
+
+/* 自绘线性图标 */
+body.alpha .ico{width:16px;height:16px;display:inline-block;vertical-align:-2px;
+  fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+body.alpha .railbtn i .ico{width:17px;height:17px;vertical-align:0;stroke-width:1.8}
+body.alpha .ico.i16{width:13px;height:13px;margin-right:5px;opacity:.75;vertical-align:-1.5px}
+
+body.alpha .railsep{
+  height:1px;margin:9px 10px;
+  background:linear-gradient(90deg,transparent,rgba(28,52,92,.14) 18%,rgba(28,52,92,.14) 82%,transparent);
+}
+body.alpha .railfoot{
+  margin-top:8px;padding:10px 8px 2px;text-align:center;
+  font-size:11px;letter-spacing:2px;color:#7f8fa5;
+}
+
+/* ---------------- 最新验证码条 ---------------- */
+body.alpha .latest{
+  margin:10px 12px 0;padding:9px 14px;border-radius:20px;
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  border:1px solid var(--edge);
+  background:linear-gradient(100deg,rgba(255,255,255,.92),rgba(244,249,255,.82) 60%,rgba(240,246,255,.88));
+  box-shadow:0 0 0 1px rgba(28,52,92,.04),var(--shadow),inset 0 1px 0 #fff;
+  backdrop-filter:blur(20px) saturate(1.25);-webkit-backdrop-filter:blur(20px) saturate(1.25);
+}
+body.alpha .latest::before{
+  content:"";width:4px;align-self:stretch;min-height:28px;border-radius:4px;background:var(--grad);
+  box-shadow:0 0 14px rgba(79,139,255,.45);
+}
+body.alpha .latest .lt{font-size:12.5px;color:#3d5372;font-weight:750;letter-spacing:.4px}
+body.alpha .latest .lcode{
+  font-family:"Segoe UI Variable Text","Segoe UI","Microsoft YaHei UI","Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+  font-size:23px;font-weight:800;line-height:1.15;letter-spacing:.6px;font-variant-numeric:tabular-nums;
+  color:#153a86;padding:4px 14px;border-radius:13px;
+  background:linear-gradient(135deg,rgba(79,139,255,.16),rgba(139,108,255,.13));
+  border:1px solid rgba(79,139,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.9);
+}
+
+/* ---------------- 主体两栏 ---------------- */
+body.alpha main{
+  display:grid;grid-template-columns:minmax(260px,1fr) minmax(340px,1.5fr);
+  gap:12px;padding:12px;align-items:start;
+}
+body.alpha .card{
+  border-radius:var(--r);border:1px solid var(--edge);
+  background:linear-gradient(180deg,rgba(255,255,255,.86),rgba(255,255,255,.68));
+  box-shadow:0 0 0 1px rgba(28,52,92,.05),var(--shadow),inset 0 1px 0 #fff;
+  backdrop-filter:blur(26px) saturate(1.3);-webkit-backdrop-filter:blur(26px) saturate(1.3);
+  padding:13px 13px 9px;
+  transition:box-shadow .26s,transform .26s;
+}
+body.alpha .card:hover{box-shadow:var(--shadow2),inset 0 1px 0 #fff;transform:translateY(-2px)}
+body.alpha .colhead{
+  font-size:12px;font-weight:800;letter-spacing:2.2px;color:#6f8199;text-transform:uppercase;
+  padding:0 4px 10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+}
+body.alpha .colhead::after{
+  content:"";flex:1;height:1px;
+  background:linear-gradient(90deg,rgba(28,52,92,.14),transparent);
+}
+
+/* 地址行 */
+body.alpha .acc .l,body.alpha .it{color:#24488a;font-weight:800;letter-spacing:.1px}
+body.alpha .it{font-size:14.5px}
+body.alpha .acc .m,body.alpha .msg .f,body.alpha .msg .mt{color:#7b8da5}
+body.alpha .acc{
+  border-radius:18px;border:1px solid rgba(28,52,92,.08);background:rgba(255,255,255,.66);
+  padding:8px 11px;margin-bottom:6px;box-shadow:inset 0 1px 0 #fff;
+  transition:border-color .2s,background .2s,box-shadow .2s,transform .2s;
+}
+body.alpha .acc:hover{background:#fff;border-color:rgba(79,139,255,.30);box-shadow:0 12px 26px rgba(34,60,118,.10);transform:translateY(-1px)}
+body.alpha .acc.sel{border-color:rgba(79,139,255,.62);background:#fff;box-shadow:0 0 0 3px rgba(79,139,255,.13),0 14px 30px rgba(34,60,118,.12)}
+body.alpha .acc .unread{
+  background:var(--grad);color:#fff;border-radius:999px;font-size:10.5px;font-weight:800;
+  padding:1px 8px;box-shadow:0 4px 10px rgba(79,111,255,.30);
+}
+body.alpha .folderHead{color:#3c5578;font-weight:750}
+
+/* 邮件卡 */
+body.alpha .msg{
+  border-radius:20px;border:1px solid rgba(28,52,92,.08);background:rgba(255,255,255,.72);
+  padding:11px 13px;margin-bottom:8px;box-shadow:inset 0 1px 0 #fff;
+  transition:border-color .2s,box-shadow .2s,background .2s;
+}
+body.alpha .msg:hover{background:#fff;border-color:rgba(79,139,255,.26);box-shadow:0 14px 30px rgba(34,60,118,.10)}
+body.alpha .msg .code,body.alpha .code{
+  font-size:17px;font-weight:800;letter-spacing:.5px;font-variant-numeric:tabular-nums;
+  color:#153a86;background:linear-gradient(135deg,rgba(79,139,255,.15),rgba(139,108,255,.12));
+  border:1px solid rgba(79,139,255,.20);border-radius:10px;padding:3px 10px;display:inline-block;
+}
+body.alpha .body{color:#35496b;line-height:1.78;font-size:13.5px}
+
+/* 面板 / 端口 */
+body.alpha .panel{
+  border-radius:22px;border:1px solid var(--edge);background:rgba(255,255,255,.82);
+  box-shadow:var(--shadow),inset 0 1px 0 #fff;padding:14px 16px;
+}
+body.alpha .port{
+  border-radius:16px;border:1px solid rgba(28,52,92,.08);background:rgba(255,255,255,.72);
+  padding:10px 12px;box-shadow:inset 0 1px 0 #fff;
+}
+body.alpha .port.ok{box-shadow:0 0 0 1px rgba(63,208,216,.30),inset 0 1px 0 #fff}
+
+/* ---------------- 弹窗 ---------------- */
+body.alpha .modal{background:rgba(226,236,250,.46);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+body.alpha .modalBox{
+  border-radius:30px;border:1px solid var(--edge);
+  background:linear-gradient(180deg,rgba(255,255,255,.94),rgba(248,251,255,.90));
+  box-shadow:0 40px 90px rgba(24,48,96,.26),inset 0 1px 0 #fff;
+  backdrop-filter:blur(30px) saturate(1.3);-webkit-backdrop-filter:blur(30px) saturate(1.3);
+}
+body.alpha .mhead{font-size:15.5px;font-weight:800;letter-spacing:.3px;color:#1d3357}
+body.alpha .tab{border-radius:999px;font-weight:750}
+body.alpha .tab.on{background:var(--grad);color:#fff;border-color:transparent;box-shadow:0 8px 18px rgba(79,111,255,.28)}
+body.alpha .vchip{border-radius:999px;background:rgba(79,139,255,.12);border:1px solid rgba(79,139,255,.22);color:#2a4d92;font-weight:750}
+body.alpha .logblock{border-radius:16px;background:rgba(20,34,60,.92);color:#cfe0f5;font-size:12px;line-height:1.7}
+body.alpha .keyin{border-radius:14px;border:1px solid var(--line2);background:#fff;color:#182740;padding:9px 13px;font-variant-numeric:tabular-nums;letter-spacing:.6px;font-size:14px}
+body.alpha .keyin::placeholder{color:#a9b6c8;letter-spacing:.2px}
+body.alpha .keyin:focus{border-color:rgba(79,139,255,.5);box-shadow:0 0 0 4px rgba(79,139,255,.12);outline:none}
+body.alpha .gateBox{color:#4a5f7d}
+body.alpha .gateBox span{color:#54677f}
+body.alpha .gateBox .gateSub{color:#7d8ea6;font-size:12.5px;letter-spacing:.4px}
+body.alpha .gateBox .gateSub b{color:#2f5bb7;font-weight:800}
+body.alpha .gateBox .hint{color:#8b9bb0;font-size:11.5px;letter-spacing:.3px}
+body.alpha .gateBox .keyerr{color:#c8384a}
+body.alpha .keyerr{color:#c8384a;font-weight:700}
+body.alpha .srvitem{border-radius:16px;border:1px solid rgba(28,52,92,.08);background:rgba(255,255,255,.74);padding:11px 13px}
+body.alpha .toast{
+  border-radius:16px;border:1px solid var(--edge);background:rgba(255,255,255,.94);
+  box-shadow:0 18px 40px rgba(24,48,96,.18);color:#1d3357;font-weight:700;
+}
+body.alpha #likeBtn{border-radius:999px;font-weight:750}
+
+/* ---------------- 求助问答 ---------------- */
+body.alpha .qa>button{
+  border-radius:16px;border:1px solid rgba(28,52,92,.09);background:rgba(255,255,255,.74);
+  padding:10px 13px;font-weight:700;font-size:13px;line-height:1.6;color:#2c3f5c;
+  white-space:normal;word-break:break-word;
+}
+body.alpha .qa>button:hover{background:#fff;border-color:rgba(79,139,255,.30);color:#1d3f7d}
+body.alpha .chrow{
+  border-radius:14px;border:1px solid rgba(28,52,92,.08);background:rgba(255,255,255,.74);padding:9px 12px;
+}
+body.alpha .chrow .cc{
+  font-size:16px;font-weight:800;letter-spacing:.4px;font-variant-numeric:tabular-nums;
+  color:#153a86;background:rgba(79,139,255,.13);border-radius:8px;padding:2px 9px;
+}
+body.alpha .vsrow{
+  border-radius:18px;border:1px solid rgba(28,52,92,.08);background:rgba(255,255,255,.74);
+  padding:11px 13px;display:flex;align-items:center;gap:12px;
+}
+body.alpha .vsrow a{
+  border-radius:999px;padding:5px 13px;font-weight:750;color:#fff;background:var(--grad);
+  box-shadow:0 8px 18px rgba(79,111,255,.26);text-decoration:none;
+}
+
+/* ---------------- 右侧反馈抽屉 ---------------- */
+body.alpha .fbtab{
+  position:fixed;left:auto;right:0;top:50%;transform:translateY(-50%);
+  width:30px;height:104px;border-radius:16px 0 0 16px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:17px;font-weight:800;color:#4a6489;
+  background:linear-gradient(180deg,rgba(255,255,255,.94),rgba(240,246,255,.90));
+  border:1px solid rgba(28,52,92,.14);border-right:0;border-left:0;
+  box-shadow:-6px 0 20px rgba(34,60,118,.12);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  z-index:124;cursor:pointer;
+}
+body.alpha .fbpanel{
+  position:fixed;left:auto;right:0;top:50%;transform:translateY(-50%) translateX(104%);
+  width:min(340px,92vw);padding:18px;border-radius:26px 0 0 26px;
+  background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(246,250,255,.92));
+  border:1px solid var(--edge);border-right:0;
+  box-shadow:-24px 0 60px rgba(24,48,96,.18),inset 0 1px 0 #fff;
+  backdrop-filter:blur(26px) saturate(1.3);-webkit-backdrop-filter:blur(26px) saturate(1.3);
+  z-index:123;transition:transform .3s cubic-bezier(.24,.86,.28,1);
+}
+body.alpha .fbpanel.open{transform:translateY(-50%) translateX(0)}
+body.alpha #fbText{
+  border-radius:16px;border:1px solid var(--line2);background:#fff;color:var(--ink);
+  padding:11px 13px;min-height:96px;outline:none;
+}
+body.alpha #fbText:focus{border-color:rgba(79,139,255,.5);box-shadow:0 0 0 4px rgba(79,139,255,.12)}
+
+/* ---------------- 启动 / 门禁 / 维护 等全屏层 ---------------- */
+body.alpha .bootgate{background:radial-gradient(600px 400px at 50% 30%,#ffffff,#eef4fd 70%)}
+body.alpha .bootbox,body.alpha .gateBox{
+  border-radius:34px;border:1px solid var(--edge);
+  background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(248,251,255,.90));
+  box-shadow:0 40px 90px rgba(24,48,96,.22),inset 0 1px 0 #fff;
+  backdrop-filter:blur(26px);-webkit-backdrop-filter:blur(26px);
+}
+body.alpha .bootlogo,body.alpha .gateLogo{
+  border-radius:22px;background:var(--grad);color:#fff;font-weight:800;letter-spacing:.5px;
+  box-shadow:0 16px 34px rgba(79,111,255,.34),inset 0 1px 0 rgba(255,255,255,.5);
+}
+body.alpha .gate{background:rgba(226,236,250,.42);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+body.alpha .emgwrap,body.alpha .pewrap,body.alpha .fixwrap{background:rgba(226,236,250,.5);backdrop-filter:blur(10px)}
+body.alpha .emgbox,body.alpha .emglog,body.alpha .fixlog,body.alpha .mbwin,body.alpha .banwin{
+  border-radius:26px;border:1px solid var(--edge);
+  background:linear-gradient(180deg,rgba(255,255,255,.96),rgba(247,251,255,.92));
+  box-shadow:0 36px 80px rgba(24,48,96,.24),inset 0 1px 0 #fff;
+}
+
+/* ---------------- 细节 ---------------- */
+body.alpha ::selection{background:rgba(79,139,255,.24)}
+body.alpha ::-webkit-scrollbar{width:10px;height:10px}
+body.alpha ::-webkit-scrollbar-thumb{
+  background:linear-gradient(180deg,rgba(79,139,255,.36),rgba(139,108,255,.30));
+  border-radius:999px;border:2px solid transparent;background-clip:padding-box;
+}
+body.alpha ::-webkit-scrollbar-track{background:transparent}
+
+/* ---------------- 动态：品牌流光 + 悬停微动 ---------------- */
+@keyframes brandFlow{
+  0%{background-position:0% 50%}
+  50%{background-position:100% 50%}
+  100%{background-position:0% 50%}
+}
+@keyframes hoverFloat{
+  0%,100%{transform:translateY(0)}
+  50%{transform:translateY(-3px)}
+}
+@keyframes hoverGlow{
+  0%,100%{box-shadow:0 10px 24px rgba(79,111,255,.26),inset 0 1px 0 rgba(255,255,255,.36)}
+  50%{box-shadow:0 16px 34px rgba(79,111,255,.42),inset 0 1px 0 rgba(255,255,255,.5)}
+}
+@keyframes dotPulse{
+  0%,100%{transform:scale(1);opacity:.9}
+  50%{transform:scale(1.35);opacity:1}
+}
+body.alpha .brandT{
+  background-image:linear-gradient(100deg,#132241,#2f5bb7 28%,#6c4fd0 46%,#2f5bb7 64%,#132241 88%,#132241);
+  background-size:280% 100%;
+  animation:brandFlow 11s ease-in-out infinite;
+}
+body.alpha .brand{position:relative}
+
+/* 鼠标悬停时该组件持续微动，移开即停 */
+body.alpha .railbtn:hover{animation:hoverFloat 1.7s ease-in-out infinite}
+body.alpha .card:hover{animation:hoverFloat 3.6s ease-in-out infinite}
+body.alpha .acc:hover{animation:hoverFloat 2.6s ease-in-out infinite}
+body.alpha .msg:hover{animation:hoverFloat 3.2s ease-in-out infinite}
+body.alpha .mini:hover,body.alpha .copy:hover,body.alpha button.ghost:hover{animation:hoverFloat 1.5s ease-in-out infinite}
+body.alpha button:not(.ghost):not(.mini):not(.railbtn):not(.railtoggle):not(.copy):not(.ibtn):hover{animation:hoverGlow 1.9s ease-in-out infinite}
+body.alpha .latest:hover{animation:hoverFloat 3.4s ease-in-out infinite}
+
+/* ---------------- 登录页：收紧留白 + 悬停提示 ---------------- */
+body.alpha .gateBox{position:relative;padding:20px 20px 16px;width:min(376px,92vw);border-radius:26px;overflow:visible}
+body.alpha .gateLogo{
+  font-size:29px;letter-spacing:1px;padding:13px 0;border-radius:16px;margin:0 0 2px;
+}
+body.alpha .gateSub{margin:12px 0 0;font-size:12.5px;line-height:1.6;white-space:nowrap;color:#6b7d96}
+body.alpha .gateBox .keyin{margin-top:9px}
+body.alpha #lgKey{margin-top:12px!important}
+body.alpha #lgPwd{margin-top:8px!important}
+body.alpha #lgRememberWrap{margin-top:9px!important;font-size:12px!important;color:#7d8ea6!important}
+body.alpha #lgGo{margin-top:11px!important;padding:10px!important;font-size:13.5px!important}
+body.alpha .gateBox .hint{margin-top:8px!important;font-size:11.5px!important;line-height:1.5;color:#6f8199!important}
+/* 提示：不弹窗，散在卡片四周淡入（悬停出现） */
+body.alpha .gnote-wrap{position:absolute;inset:0;pointer-events:none;z-index:6}
+body.alpha .gn{
+  position:absolute;opacity:0;transform:translateY(6px);
+  font-size:12.5px;font-weight:650;letter-spacing:.4px;color:#5b6f8c;
+  white-space:nowrap;transition:opacity .34s ease,transform .34s ease;
+  text-shadow:0 1px 0 rgba(255,255,255,.9);
+}
+body.alpha .gn::before{
+  content:"";display:inline-block;width:14px;height:1px;vertical-align:3px;margin-right:8px;
+  background:linear-gradient(90deg,rgba(79,139,255,0),rgba(79,139,255,.85));
+}
+body.alpha .gn1{right:calc(100% + 26px);top:16%;text-align:right}
+body.alpha .gn2{left:calc(100% + 26px);top:26%}
+body.alpha .gn3{left:calc(100% + 26px);bottom:30%}
+body.alpha .gn4{right:calc(100% + 26px);bottom:12%;text-align:right}
+body.alpha .gn1::before,body.alpha .gn4::before{display:none}
+body.alpha .gn1::after,body.alpha .gn4::after{
+  content:"";display:inline-block;width:14px;height:1px;vertical-align:3px;margin-left:8px;
+  background:linear-gradient(90deg,rgba(79,139,255,.85),rgba(79,139,255,0));
+}
+body.alpha .gnote-wrap.on .gn{opacity:1;transform:translateY(0)}
+body.alpha .gnote-wrap.on .gn{animation:noteFloat 4.6s ease-in-out infinite}
+body.alpha .gnote-wrap.on .gn2{transition-delay:.06s;animation-delay:.3s}
+body.alpha .gnote-wrap.on .gn3{transition-delay:.12s;animation-delay:.6s}
+body.alpha .gnote-wrap.on .gn4{transition-delay:.18s;animation-delay:.9s}
+@keyframes noteFloat{
+  0%,100%{transform:translateY(0)}
+  50%{transform:translateY(-4px)}
+}
+@media (max-width:860px){body.alpha .gn{display:none}}
+
+/* 登录页自己也动：卡片轻浮 + 光点飘 */
+@keyframes gateFloat{
+  0%,100%{transform:translateY(0)}
+  50%{transform:translateY(-8px)}
+}
+body.alpha .gateBox{animation:gateFloat 7.5s ease-in-out infinite}
+body.alpha .gateLogo{
+  background-image:linear-gradient(100deg,#4f8bff,#8b6cff 40%,#3fd0d8 62%,#8b6cff 84%,#4f8bff);
+  background-size:240% 100%;animation:brandFlow 9s ease-in-out infinite;
+}
+body.alpha .gdots{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+@keyframes dotRise{
+  0%{transform:translateY(18px) scale(.6);opacity:0}
+  35%{opacity:.85}
+  100%{transform:translateY(-46px) scale(1.1);opacity:0}
+}
+body.alpha .gdots i{
+  position:absolute;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,rgba(255,255,255,.95),rgba(79,139,255,.55));
+  box-shadow:0 0 12px rgba(79,139,255,.45);
+  animation:dotRise 6s linear infinite;
+}
+
+/* ---------------- 右下角彩蛋：GitHub 仓库 ---------------- */
+body.alpha #tmbGh{
+  position:fixed;right:14px;bottom:10px;z-index:60;
+  display:inline-flex;align-items:center;gap:6px;
+  padding:5px 11px;border-radius:999px;text-decoration:none;
+  font-size:11px;font-weight:700;letter-spacing:.6px;color:#8fa1b8;
+  background:rgba(255,255,255,.72);border:1px solid rgba(28,52,92,.10);
+  box-shadow:0 6px 16px rgba(34,60,118,.08),inset 0 1px 0 #fff;
+  transition:color .18s,border-color .18s,transform .18s;
+}
+body.alpha #tmbGh:hover{
+  color:#2f5bb7;border-color:rgba(79,139,255,.40);transform:translateY(-1px);
+}
+body.alpha #tmbGh .ghd{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--grad);opacity:.85}
+body.alpha #likeBtn{bottom:46px}
+
+/* ---------------- 窄屏 ---------------- */
+@media (max-width:900px){
+  body.alpha main{grid-template-columns:1fr}
+  body.alpha .rail{width:min(300px,86vw)}
+}
+@media (max-width:560px){
+  body.alpha header{margin:8px 10px 0;padding:9px 12px;border-radius:18px;gap:9px}
+  body.alpha .brandT{font-size:19px}
+  body.alpha #q{flex:1 1 100%;order:5;height:38px}
+  body.alpha main{padding:10px;gap:12px}
+  body.alpha .latest{margin:10px 10px 0;border-radius:18px;padding:10px 14px}
+  body.alpha .latest .lcode{font-size:20px}
+  body.alpha .card{border-radius:22px;padding:13px 13px 10px}
+  body.alpha .rail{padding:20px 14px 22px 46px;border-radius:0 26px 26px 0}
+  body.alpha .railtoggle{width:30px;height:96px}
+}
+
+/* 登录页文字再提一档：更大更实 */
+body.alpha .gateSub{font-size:13.5px!important;color:#44587a!important;font-weight:650!important;letter-spacing:.3px}
+body.alpha .gateSub b{color:#24488a;font-weight:850}
+body.alpha .gateBox .hint{font-size:12px!important;color:#5b6f8c!important;font-weight:600!important;letter-spacing:.2px}
+body.alpha .gateBox input{font-size:14px!important;color:#16233a!important;font-weight:600!important}
+body.alpha .gateBox input::placeholder{color:#8b98aa!important;font-weight:500!important}
+body.alpha #lgRememberWrap{font-size:12.5px!important;color:#55688a!important;font-weight:600!important}
+body.alpha #lgGo{font-size:14.5px!important;font-weight:800!important;letter-spacing:1.2px!important}
+/* 登录前就能用的求助：忘记密钥 / 忘记密码 / 哪方面不会 */
+body.alpha .ghelp{margin-top:11px;position:relative;z-index:7;text-align:center}
+body.alpha .glinks{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap}
+body.alpha .glinks i{color:#b3bfd1;font-style:normal;font-size:11px;line-height:1}
+body.alpha .glinks button{
+  background:none;border:0;cursor:pointer;font:inherit;
+  font-size:12.5px;font-weight:750;letter-spacing:.2px;color:#2a54a0;
+  padding:2px 1px;border-bottom:1px dashed rgba(42,84,160,.45);border-radius:0;
+  transition:color .2s,border-color .2s;
+}
+body.alpha .glinks button:hover{color:#142f5c;border-bottom-color:#2a54a0}
+body.alpha .glinks button.cur{color:#0d2749;border-bottom-style:solid;border-bottom-color:#0d2749}
+body.alpha .gsheet{
+  overflow:hidden;max-height:0;opacity:0;margin-top:0;text-align:left;
+  transition:max-height .36s ease,opacity .3s ease,margin-top .3s ease;
+}
+body.alpha .gsheet.on{max-height:280px;opacity:1;margin-top:9px}
+body.alpha .gsheet .gstitle{font-size:13px;font-weight:800;color:#1c3a67;letter-spacing:.3px}
+body.alpha .gsheet .gstext{font-size:12.5px;line-height:1.75;color:#455b7c;margin-top:4px}
+body.alpha .gsheet .gstArea{
+  display:block;width:100%;box-sizing:border-box;margin-top:8px;padding:8px 10px;
+  border-radius:12px;border:1px solid rgba(120,150,200,.38);background:rgba(255,255,255,.9);
+  font:inherit;font-size:12.5px;color:#16233a;resize:none;outline:none;
+}
+body.alpha .gsheet .gstArea::placeholder{color:#94a1b3}
+body.alpha .gsheet .gstArea:focus{border-color:rgba(79,139,255,.75);box-shadow:0 0 0 3px rgba(79,139,255,.14)}
+body.alpha .gsrow{display:flex;align-items:center;gap:9px;margin-top:8px}
+body.alpha .gsend{
+  border:0;cursor:pointer;border-radius:10px;padding:7px 15px;font:inherit;
+  font-size:12.5px;font-weight:800;color:#fff;letter-spacing:.4px;
+  background:linear-gradient(135deg,#4f8bff,#8b6cff);
+  box-shadow:0 6px 16px rgba(79,139,255,.32);transition:transform .18s,box-shadow .18s;
+}
+body.alpha .gsend:hover{transform:translateY(-1px);box-shadow:0 9px 20px rgba(79,139,255,.4)}
+body.alpha .gsend:disabled{opacity:.6;cursor:default;transform:none}
+body.alpha .gsstat{font-size:12px;font-weight:700;color:#2a54a0}
+/* 修：链接按钮被基础 button 的渐变底色盖住，强制去掉 */
+body.alpha .glinks button{
+  background:none!important;background-image:none!important;box-shadow:none!important;
+  border-radius:0!important;color:#2a54a0!important;border-top:0;border-left:0;border-right:0;
+}
+body.alpha .glinks button:hover{color:#142f5c!important}
+body.alpha .glinks button.cur{color:#0d2749!important;font-weight:850!important}

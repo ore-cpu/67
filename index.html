@@ -18,17 +18,18 @@
 </div>
 
 <header>
-  <h1>TMB<span class="ver" id="verLabel">v10.7</span></h1>
+  <h1>TMB<span class="ver" id="verLabel">v15.0</span></h1>
   <span class="tag" id="stat">加载中…</span>
   <span class="tag" id="healthTag">端口：—</span>
+  <span class="tag" id="pubTag" style="display:none;cursor:pointer" title="点击复制公网地址"></span>
   <span class="tag" id="whoTag" style="display:none"></span>
   <input id="q" placeholder="搜索地址 / 邮件 / 验证码…" autocomplete="off">
   <div class="acts">
     <button class="adminonly" id="btnNew">＋ 开新地址</button>
-    <button class="ghost adminonly" id="btnUsers">👥 用户</button>
+    <button class="ghost adminonly" id="btnUsers">用户管理</button>
     <button class="ghost" id="btnUpdates">🔔 更新<span class="bdot" id="updDot" style="display:none"></span></button>
-    <button class="ghost adminonly" id="btnMaint">🛠 维护</button>
-    <button class="ghost adminonly" id="btnSite">👷 施工现场</button>
+    <button class="ghost adminonly" id="btnKeys">🔑 登录密钥</button>
+    <button class="ghost adminonly" id="btnLaunch" title="一键打开 https://tudoukaorou.cn/">🚀 启动 tudoukaorou.cn</button>
     <button class="ghost adminonly" id="btnMail">✉ 写信</button>
     <button class="ghost adminonly" id="btnSrv">🌐 服务器</button>
     <button class="ghost adminonly" id="btnPorts">🔌 端口检测</button>
@@ -60,7 +61,6 @@
       <button class="mini" id="btnCopyAll">📋 复制全部</button>
       <button class="mini" id="btnReadAll">✓ 全部已读</button>
       <button class="mini" id="btnOnlyMail" title="只看有邮件的地址">📬 只看有邮件</button>
-      <button class="mini" id="btnOnlyUnread" title="只看有未读邮件的地址">📩 只看未读</button>
     </div>
     <div id="accs"></div>
   </aside>
@@ -103,17 +103,21 @@
   </div>
 </div>
 
-<div id="keyModal" class="modal" style="display:none;z-index:310">
-  <div class="modalBox" style="width:min(430px,100%)">
-    <div class="mhead"><b>🛠 进入维护模式</b><button class="ghost small sp" id="keyClose">关闭 ✕</button></div>
-    <div class="tabc">
-      <div class="hint" style="margin-bottom:10px">维护需要卡密，请输入：</div>
-      <input id="keyInput" class="keyin" placeholder="输入卡密…" autocomplete="off">
-      <div id="keyErr" class="keyerr" style="display:none"></div>
-      <div style="margin-top:14px;display:flex;gap:8px;justify-content:flex-end">
-        <button class="ghost small" id="keyCancel">取消</button>
-        <button class="small" id="keySubmit">进入维护</button>
+<div id="keysModal" class="modal" style="display:none;z-index:330">
+  <div class="modalBox" style="width:min(600px,100%)">
+    <div class="mhead"><b>🔑 登录密钥</b><span class="tag" id="keysCount">—</span><button class="ghost small sp" id="keysClose">关闭 ✕</button></div>
+    <div id="ktab-lkeys" class="tabc">
+      <div class="hint" style="margin-bottom:8px">每套登录凭证是 <b>密钥＋密码</b> 两样：<b>密钥</b>（TMB-XXXX-XXXX）认人，<b>密码</b>（XXXX-XXXX-XXXX-XXXX）验身，登录时两样都要填。这一页<b>只有管理员能看</b>，普通用户直接调接口会被挡（403）。</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+        <button class="small" id="poolGen1">✨ 一键生成密钥</button>
+        <button class="ghost small" id="poolGen5">📦 一次生成 5 个</button>
+        <button class="ghost small" id="poolCopyAll">📋 复制全部</button>
+        <button class="ghost small" id="poolRotateAll">🔄 一键更换全部用户密钥</button>
       </div>
+      <div class="hint" style="margin-bottom:4px">🎫 备用密钥（还没人用，点「新建用户」就分配出去）</div>
+      <div id="poolList" style="max-height:200px;overflow:auto;margin-bottom:12px"></div>
+      <div class="hint" style="margin-bottom:4px">👤 每个用户的密钥 / 密码</div>
+      <div id="poolUsers" style="max-height:230px;overflow:auto"></div>
     </div>
   </div>
 </div>
@@ -155,21 +159,6 @@
   </div>
 </div>
 
-<div id="maintReqModal" class="modal" style="display:none;z-index:330">
-  <div class="modalBox" style="width:min(440px,100%)">
-    <div class="mhead"><b>🛠 维护</b><button class="ghost small sp" id="reqClose">关闭 ✕</button></div>
-    <div class="tabc">
-      <div style="font-size:13px;line-height:1.7">点「请求维护」后，云端就会开始一次更新维护；<br>然后你就可以退出操控了。</div>
-      <div class="hint" style="margin-top:10px">想看施工过程？用「👷 施工现场」输入授权码进去，那里有很多小鼠标正在干活，日志一直跳动更新。</div>
-      <div id="reqState" style="margin-top:10px;font-size:12.5px"></div>
-      <div style="margin-top:14px;display:flex;gap:8px;justify-content:flex-end">
-        <button class="ghost small" id="reqCancel">取消</button>
-        <button class="small" id="reqSend">请求维护</button>
-      </div>
-    </div>
-  </div>
-</div>
-
 <!-- 新：添加邮件 -->
 <div id="addMailModal" class="modal" style="display:none;z-index:340">
   <div class="modalBox" style="width:min(560px,100%)">
@@ -201,17 +190,8 @@
   </div>
 </div>
 
-<!-- 维护现场 -->
-<div id="maintScene">
-  <div class="mstop">
-    <b>🛠 维护模式 · 正在更新界面</b>
-    <span class="tag" id="msStep">准备中…</span>
-    <span class="tag" id="msPct">0%</span>
-    <button class="ghost small sp" id="msExit">退出维护</button>
-  </div>
-  <div class="mstageWrap"><div id="mstage"></div></div>
-  <div class="mslog" id="mslog"></div>
-</div>
+<!-- 施工现场动画已于 v15.5 移除（改由「自动维护」后台静默修理） -->
+<div id="maintScene" style="display:none"></div>
 
 <!-- 紧急修复模式（非 web 端口断线） -->
 <div id="emgPage" class="emgpage" style="display:none">
@@ -251,28 +231,45 @@
   </div>
 </div>
 
+<div id="maintBlock" class="maintblock" style="display:none">
+  <div class="mbwin">
+    <div class="mb-ic">🛠</div>
+    <div class="mb-title">邮箱正在进行维护</div>
+    <div class="mb-sub">请稍后启用</div>
+    <div class="mb-left" id="mbLeft"></div>
+  </div>
+</div>
+
 <div id="banPage" class="banpage" style="display:none">
-  <div class="bn-top">
-    <div class="bn-title">⛔ 你已被封禁</div>
-    <div class="bn-sub">请向管理员反馈</div>
-    <div class="bn-action">
-      <button id="bnFbBtn" class="bn-btn">📨 向管理员反馈</button>
-      <span id="bnFbState" class="bn-state"></span>
+  <div class="banwin">
+    <div class="bn-tb">
+      <div class="bn-appname"><span class="bn-appicon">T</span><span>TMB 服务</span></div>
+      <div class="bn-cap"><button class="bn-capbtn" id="bnCloseBtn" title="关闭">✕</button></div>
     </div>
-    <div class="bn-count-line"><span id="bnCntLabel">密钥销毁倒计时</span> <b id="bnCount">15</b> 秒</div>
-    <div class="bn-bar"><div id="bnProg" class="bn-bar-in"></div></div>
-    <div id="bnDestroyed" class="bn-destroyed" style="display:none">💥 密钥销毁中…</div>
-    <button id="bnCloseBtn" class="bn-close">✕ 关闭页面</button>
-  </div>
-  <div class="bn-main">
-    <div class="bn-console">
-      <div class="bn-chead">■ 运行框 — TMB 服务控制台（真实日志）</div>
-      <div id="bnLog" class="bn-log"></div>
+    <div class="bn-wbody">
+      <div class="bn-hero">
+        <div class="bn-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M5.7 5.7l12.6 12.6"/></svg></div>
+        <div>
+          <div class="bn-title">你已被封禁</div>
+          <div class="bn-sub">请向管理员反馈</div>
+        </div>
+      </div>
+      <div class="bn-count-line"><span id="bnCntLabel">密钥销毁倒计时</span> <b id="bnCount">15</b><span id="bnUnit"> 秒</span></div>
+      <div class="bn-bar"><div id="bnProg" class="bn-bar-in"></div></div>
+      <div id="bnDestroyed" class="bn-destroyed" style="display:none">密钥销毁中…</div>
+      <div class="bn-action">
+        <button id="bnFbBtn" class="bn-btn">向管理员反馈</button>
+        <span id="bnFbState" class="bn-state"></span>
+      </div>
+      <div class="bn-console">
+        <div class="bn-chead">运行框 — TMB 服务控制台（真实日志）</div>
+        <div id="bnLog" class="bn-log"></div>
+      </div>
+      <div class="bn-bottom">
+        <div id="bnStrip" class="bn-strip">▸ 运行日志（点击展开）</div>
+        <div id="bnStripOpen" class="bn-strip-open"><div id="bnLog2" class="bn-log"></div></div>
+      </div>
     </div>
-  </div>
-  <div class="bn-bottom">
-    <div id="bnStrip" class="bn-strip">▸ 运行日志（点击展开）</div>
-    <div id="bnStripOpen" class="bn-strip-open"><div id="bnLog2" class="bn-log"></div></div>
   </div>
 </div>
 
@@ -280,14 +277,31 @@
   <div class="ctrlbox">⏳ <span class="who" id="ctrlWho">管理员</span> 正在进行操作…<div class="hint" style="margin-top:8px">请稍候，操作结束会自动恢复</div></div>
 </div>
 
+<div id="bootGate" class="bootgate">
+  <div class="bootbox">
+    <div class="bootlogo">TMB</div>
+    <div class="boottitle" id="bootTitle">正在检查服务器连接…</div>
+    <div class="bootsub" id="bootSub">—</div>
+    <div class="bootbar"><div class="bootbarin" id="bootBar"></div></div>
+    <div class="bootacts" id="bootActs" style="display:none">
+      <button id="bootRetry">🔄 重新检查</button>
+      <button class="ghost" id="bootSrvBtn">🌐 换服务器地址</button>
+    </div>
+    <div class="boottip" id="bootTip">手机端请确认：手机和这台电脑在同一个 WiFi，电脑上的小邮局正在运行。</div>
+  </div>
+</div>
+
 <div id="loginGate" class="gate" style="display:none">
   <div class="gateBox">
-    <div class="gateScan"></div>
     <div class="gateLogo">TMB</div>
     <div class="gateSub">请输入 <b>密钥</b> 和 <b>16 位密码</b> 进入</div>
     <input id="lgKey" class="keyin" placeholder="密钥（例：TMB-XXXX-XXXX）" autocomplete="off">
     <input id="lgPwd" class="keyin" placeholder="密码（XXXX-XXXX-XXXX-XXXX）" autocomplete="off" style="margin-top:10px">
     <div id="lgErr" class="keyerr" style="display:none"></div>
+    <label id="lgRememberWrap" style="display:flex;align-items:center;gap:7px;margin-top:12px;font-size:12.5px;color:var(--dim);cursor:pointer;user-select:none">
+      <input type="checkbox" id="lgRemember" style="width:16px;height:16px;accent-color:#74f7ca;flex:0 0 auto">
+      记住这台设备（7 天内免登录）
+    </label>
     <button id="lgGo" style="width:100%;margin-top:14px;padding:11px">进入 TMB</button>
     <div class="hint" style="margin-top:10px;text-align:center">没有密钥？找服务器管理员要 · 每个用户只能看到自己的邮箱</div>
   </div>
@@ -295,7 +309,7 @@
 
 <div id="usersModal" class="modal" style="display:none;z-index:350">
   <div class="modalBox" style="width:min(720px,100%)">
-    <div class="mhead"><b>👥 用户 &amp; 登录记录</b><button class="ghost small sp" id="usClose">关闭 ✕</button></div>
+    <div class="mhead"><b>用户 &amp; 登录记录</b><button class="ghost small sp" id="usClose">关闭 ✕</button></div>
     <div class="tabc">
       <div class="hint">新建用户会生成：密钥（TMB-XXXX-XXXX）+ 16 位密码（XXXX-XXXX-XXXX-XXXX，每 4 位一组，含大写字母和数字，4 组互不相同）。用户只能看到分配给自己的邮箱。</div>
       <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center">
@@ -307,6 +321,17 @@
       <div class="hint" style="margin-top:14px">🕘 最近登录记录</div>
       <div id="loginLog" class="logblock" style="margin-top:6px"></div>
     </div>
+  </div>
+</div>
+
+<button id="likeBtn" title="点个赞，赞越多更新越快">👍 赞一下 <span id="likeNum">0</span></button>
+
+<div id="bcModal">
+  <div class="bcwin">
+    <div class="bc-head"><span>📢</span><span>管理员群发公告</span></div>
+    <div class="bc-body" id="bcBody"></div>
+    <div class="bc-meta" id="bcMeta"></div>
+    <div class="bc-foot"><button id="bcOk">知道了</button></div>
   </div>
 </div>
 

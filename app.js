@@ -1,3 +1,10 @@
+/* ============================================================
+   TMB 小邮局 · 前端脚本（从 ui.html 拆出来的独立 app.js）
+   后端接口默认走同源 /api/...；如果前端放到 Cloudflare Pages，
+   在 index.html 里、加载 app.js 之前加一行：
+       <script>window.TMB_API = 'https://你的后端域名';</script>
+   （也可以在登录页点「换服务器地址」手动填，存在浏览器里）
+   ============================================================ */
 /* =====================================================================
    TMB（原豆包小邮局）UI v9.1 —— 全部重写版
    分区：0 基础  1 状态/渲染  2 地址池/收件箱  3 弹窗/对话框
@@ -8,9 +15,11 @@
 /* ---------------- 0. 基础工具 ---------------- */
 const $ = id => document.getElementById(id);
 let API = localStorage.getItem('po_api') || '';
-let AUTH_TOKEN = localStorage.getItem('tmb_token') || '';
+if(!API && window.TMB_API) API = String(window.TMB_API).replace(/\/+$/, '');
+const REMEMBER_KEY = 'po_remember';
+let AUTH_TOKEN = '';   // v15.8：启动时不再直接认本地 token，必须走登录页（除非勾了记住）
 let ME = null;
-const APP_VER = '10.6';   // 与 changelog.json 的 current 对应；服务端版本不一致时自动刷新兼容
+const APP_VER = '15.8.2';   // 与 changelog.json 的 current 对应；服务端版本不一致时自动刷新兼容
 const PTXT = {ok:'正常', bug:'有Bug', down:'断线'};
 
 function esc(s){
@@ -57,7 +66,7 @@ let cur=null;            // 当前选中的地址
 let knownIds=null;       // 已知邮件 id（检测新邮件 toast）
 let freshIds=new Set();  // 本次页面会话中新到的邮件
 let portsOpen=false, PORTS=null;
-let folderOpen=false, onlyWithMail=false, onlyUnread=false;
+let folderOpen=false, onlyWithMail=false;
 let fbOpen=false;
 
 function curAcc(){ return (S && S.accounts) ? S.accounts.find(a=>a.address===cur) || null : null; }
@@ -113,7 +122,16 @@ async function load(){
 
 function renderAuto(d){
   const b=$('autoBtn'), em=d.emergency||{};
-  if(b) b.textContent = '🛡 自动维护：'+(d.auto_maint_enabled===false?'关':'开');
+  if(b){
+    const on=(d.auto_maint_enabled!==false);
+    const last=Number(d.auto_maint_last||0), rounds=Number(d.auto_maint_rounds||0);
+    let ago='';
+    if(last>0){
+      const s=Math.max(0,Math.round(Date.now()/1000-last));
+      ago = s<60 ? (' · '+s+' 秒前巡检') : (' · '+Math.round(s/60)+' 分钟前巡检');
+    }
+    b.textContent='🛡 自动维护：'+(on?'开':'关')+ago+(rounds?(' · 第 '+rounds+' 轮'):'');
+  }
   const bar=$('emgBar');
   if(em.active){
     bar.style.display='block';
@@ -131,8 +149,6 @@ function render(){
   const q = (($('q').value)||'').trim().toLowerCase();
   $('stat').textContent = S.accounts.length+' 个地址 · '+S.total+' 封 · '+S.unread+' 未读';
   $('addrCount').textContent = '('+S.accounts.length+')';
-  const bu=$('btnOnlyUnread');
-  if(bu){ const nu=S.accounts.filter(a=>a.unread>0).length; bu.textContent='📩 只看未读'+(nu?(' ('+nu+')'):''); }
   renderLatest();
   renderPool(q);
   renderInbox(q);
@@ -169,7 +185,6 @@ function renderPool(q){
   const list=$('accs'); list.innerHTML='';
   let shown = S.accounts.filter(a=>{
     if(onlyWithMail && !(a.count>0)) return false;
-    if(onlyUnread && !(a.unread>0) && a.address!==cur) return false;   // 当前选中的地址读完也不立刻消失
     if(!q) return true;
     return (a.label||'').toLowerCase().includes(q) || a.address.toLowerCase().includes(q);
   });
@@ -268,7 +283,6 @@ async function markAllRead(){
   if(d&&d.ok){ toast('已全部标为已读','ok'); load(); } else toast('操作失败','err');
 }
 function toggleOnlyMail(){ onlyWithMail=!onlyWithMail; $('btnOnlyMail').classList.toggle('on', onlyWithMail); render(); }
-function toggleOnlyUnread(){ onlyUnread=!onlyUnread; $('btnOnlyUnread').classList.toggle('on', onlyUnread); render(); }
 
 async function doRename(){
   const a=curAcc(); if(!a) return;
@@ -532,6 +546,125 @@ function openSite(){
   setTimeout(()=>{ try{ $('keyInput').focus(); }catch(e){} }, 60);
 }
 function closeKeyModal(){ $('keyModal').style.display='none'; }
+
+/* ---- 卡密管理（v10.8） ---- */
+let _KEYS = [];
+async function loadKeys(){
+  const box=$('keysList'); if(!box) return; box.innerHTML='<div class="empty">读取中…</div>';
+  const d=await api('/api/maintenance/keys');
+  if(!d || !d.ok){ box.innerHTML='<div class="empty">读取失败：'+esc((d&&d.error)||'')+'</div>'; return; }
+  _KEYS = d.keys||[];
+  $('keysCount').textContent = _KEYS.length + ' 个';
+  box.innerHTML = _KEYS.map(k=>'<div style="border:1px solid var(--line);border-radius:6px;padding:4px 8px;font-family:ui-monospace,Consolas,monospace;font-size:13px;user-select:all">'+esc(k)+'</div>').join('') || '<div class="empty">还没有卡密</div>';
+}
+/* v15.6 一键启动：直接新开一个页签到 tudoukaorou.cn */
+const LAUNCH_URL = 'https://tudoukaorou.cn/';
+function launchSite(){
+  const w = window.open(LAUNCH_URL, '_blank', 'noopener');
+  if(!w){
+    // 被拦了弹窗就再试一次用当前页跳（不会丢登录态，登录在 localStorage）
+    if(uiConfirm){ uiConfirm('浏览器拦了新页签，要直接在当前页打开 tudoukaorou.cn 吗？','🚀 一键启动').then(function(ok){ if(ok) location.href = LAUNCH_URL; }); }
+    else location.href = LAUNCH_URL;
+  }else{
+    toast('已启动：'+LAUNCH_URL,'ok');
+    trackAct && trackAct('一键启动', 'tudoukaorou.cn');
+  }
+}
+function openKeys(){ $('keysModal').style.display='flex'; loadKeyPool(); }
+async function regenKeys(){
+  if(!(await uiConfirm('删掉现在的全部卡密，并重新创建 25 个新卡密（CMD-3 + 4 位数字）？\n旧卡密会立刻全部作废。','♻️ 删掉卡密并重新创建'))) return;
+  const r=await api('/api/maintenance/keys/regenerate', {count:25});
+  if(r && r.ok){ toast('已删掉旧卡密并重新创建 '+r.count+' 个','ok'); loadKeys(); }
+  else uiAlert((r&&r.error)||'重新创建失败');
+}
+function copyKeysAll(){ copyText((_KEYS||[]).join('\n'), '已复制全部卡密（'+(_KEYS||[]).length+' 个）'); }
+
+/* ---- 登录密钥池（v15.4）：只有管理员能看到 ---- */
+let _POOL={items:[],users:[]};
+function ktab(k){
+  ['mkeys','lkeys'].forEach(function(x){
+    const b=$('ktabBtn-'+x), pn=$('ktab-'+x);
+    if(b) b.className='tab'+(x===k?' on':'');
+    if(pn) pn.style.display=(x===k?'block':'none');
+  });
+  if(k==='lkeys') loadKeyPool();
+}
+function keyRow(k,pw,extra){
+  return '<div style="display:flex;gap:6px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:6px;padding:5px 8px;margin-bottom:5px">'+
+    '<div style="min-width:0">'+
+    '<div style="display:flex;align-items:baseline;gap:6px"><span class="hint" style="flex:none">密钥</span>'+
+    '<code style="font-size:12.5px;user-select:all">'+esc(k||'')+'</code></div>'+
+    '<div style="display:flex;align-items:baseline;gap:6px;margin-top:2px"><span class="hint" style="flex:none">密码</span>'+
+    '<code style="font-size:11.5px;color:#9fc7dd;user-select:all">'+esc(pw||'（无密码）')+'</code></div></div>'+
+    '<div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center">'+extra+'</div></div>';
+}
+async function loadKeyPool(){
+  const box=$('poolList'), box2=$('poolUsers');
+  if(!box||!box2) return null;
+  box.innerHTML='<div class="empty">读取中…</div>';
+  const d=await api('/api/keys/pool');
+  if(!d||!d.ok){ box.innerHTML='<div class="empty">读取失败：'+esc((d&&d.error)||'')+'</div>'; box2.innerHTML=''; return null; }
+  _POOL={items:d.items||[],users:d.users||[]};
+  const kc=$('keysCount'); if(kc) kc.textContent=_POOL.items.length+' 个备用';
+  box.innerHTML = _POOL.items.map(function(it){
+      return keyRow(it.key,it.password,
+        '<button class="ghost small" data-pact="copy" data-key="'+esc(it.key)+'">📋 复制</button>'+
+        '<button class="ghost small" data-pact="use" data-key="'+esc(it.key)+'">🎫 新建用户</button>'+
+        '<button class="ghost small danger" data-pact="del" data-key="'+esc(it.key)+'">🗑</button>');
+    }).join('') || '<div class="empty">（备用密钥是空的，点上面的「✨ 一键生成密钥」）</div>';
+  box2.innerHTML = _POOL.users.map(function(u){
+      return keyRow(u.key||'（已销毁）', u.password||'',
+        '<span class="hint">'+esc(u.name||'')+(u.role==='admin'?' · 管理员':'')+(u.banned?' · 已封禁':'')+'</span>'+
+        '<button class="ghost small" data-pact="ucopy" data-key="'+esc(u.key||'')+'" data-pw="'+esc(u.password||'')+'" data-name="'+esc(u.name||'')+'">📋 复制</button>');
+    }).join('') || '<div class="empty">还没有用户</div>';
+  return d;
+}
+async function poolGen(n){
+  const r=await api('/api/keys/pool/create',{count:n});
+  if(r&&r.ok){
+    await loadKeyPool();
+    const made=(r.items||[]);
+    if(made.length){
+      const txt=made.map(function(it,i){ return (i+1)+'. 密钥：'+it.key+'\n    密码：'+it.password; }).join('\n');
+      await uiAlert('已生成 '+made.length+' 套登录凭证：\n\n'+txt+'\n\n（点「📋 复制全部」可一次全拷走）','🔑 密钥＋密码已生成');
+    }else{ toast('已生成 '+r.count+' 个密钥','ok'); }
+  }else uiAlert((r&&r.error)||'生成失败');
+}
+async function poolUse(key){
+  const nm=await uiPrompt('给这个新用户起个名字（留空＝自动叫「访客N」）：','','用这个密钥新建用户');
+  if(nm===null) return;
+  const r=await api('/api/keys/pool/use',{key:key,name:String(nm||'').trim()});
+  if(r&&r.ok){ await loadKeyPool(); await uiAlert('新建成功！\n名字：'+r.user.name+'\n密钥：'+r.user.key+'\n密码：'+r.user.password,'✅ 新用户'); }
+  else uiAlert((r&&r.error)||'新建失败');
+}
+async function poolDel(key){
+  if(!(await uiConfirm('删掉这条备用密钥？','删除备用密钥'))) return;
+  const r=await api('/api/keys/pool/delete',{keys:[key]});
+  if(r&&r.ok){ toast('已删除','ok'); await loadKeyPool(); } else uiAlert((r&&r.error)||'删除失败');
+}
+async function poolRotateAll(){
+  if(!(await uiConfirm('把全部「访客」用户的密钥＋密码都换掉？\n（管理员自己不变；旧密钥立刻失效；顺带清掉封禁状态）','🔄 一键更换全部用户密钥'))) return;
+  const r=await api('/api/keys/rotate_all',{});
+  if(r&&r.ok){ await loadKeyPool(); await loadKeys(); await uiAlert('已换掉 '+r.count+' 个用户的密钥','🔄 完成'); }
+  else uiAlert((r&&r.error)||'失败');
+}
+function poolCopyAll(){
+  const t=[];
+  (_POOL.users||[]).forEach(function(u){ t.push((u.name||'')+'  密钥：'+(u.key||'')+'  密码：'+(u.password||'')); });
+  if((_POOL.items||[]).length){ t.push('—— 备用密钥 ——'); (_POOL.items||[]).forEach(function(it){ t.push(it.key+'  '+it.password); }); }
+  copyText(t.join('\n'), '已复制 '+(t.length)+' 行密钥');
+}
+async function poolClick(e){
+  const b=e.target.closest('[data-pact]'); if(!b) return;
+  const act=b.dataset.pact, k=b.dataset.key;
+  if(act==='copy'){
+    const it=(_POOL.items||[]).find(function(x){ return x.key===k; });
+    copyText(k+'\n'+(it?it.password:''), '已复制密钥+密码');
+  }else if(act==='ucopy'){
+    copyText('名字：'+(b.dataset.name||'')+'\n密钥：'+k+'\n密码：'+(b.dataset.pw||''), '已复制 '+((b.dataset.name||'')+' 的密钥+密码'));
+  }else if(act==='use'){ await poolUse(k); }
+  else if(act==='del'){ await poolDel(k); }
+}
 async function submitKey(){
   const v=$('keyInput').value.trim(); const err=$('keyErr');
   if(!v){ err.textContent='请输入卡密'; err.style.display='block'; return; }
@@ -982,6 +1115,7 @@ function renderSrvList(){
 }
 async function switchApi(u){
   API = u || '';
+  try{ if(typeof bootCheck==='function' && $('bootGate') && $('bootGate').style.display!=='none'){ bootRetryNow(); } }catch(e){}
   if(API) localStorage.setItem('po_api', API); else localStorage.removeItem('po_api');
   cur=null; knownIds=null; freshIds=new Set(); CH=null; SCH=null;
   await load(); await loadPorts();
@@ -1032,16 +1166,101 @@ function hideLoginGate(){ const g=$('loginGate'); if(g) g.style.display='none'; 
 function applyMe(u){
   ME=u;
   document.body.classList.toggle('role-user', u.role!=='admin');
-  const wt=$('whoTag'); wt.style.display=''; wt.textContent='👤 '+(u.name||'用户');
+  const wt=$('whoTag'); wt.style.display=''; wt.textContent=(u.name||'用户');
+}
+/* ===== v15.7 进入前自检：先确认这台服务器到底通不通 ===== */
+function bootBase(){
+  try{ return API || location.origin; }catch(e){ return API || ''; }
+}
+function bootSay(title, sub, pct, isFail){
+  const g=$('bootGate'); if(!g) return;
+  g.classList.toggle('fail', !!isFail);
+  const t=$('bootTitle'), s2=$('bootSub'), b=$('bootBar');
+  if(t) t.textContent=title;
+  if(s2) s2.textContent=sub||'';
+  if(b && pct!=null) b.style.width=Math.max(3,Math.min(100,pct))+'%';
+}
+function bootShowActions(on){
+  const a=$('bootActs'); if(a) a.style.display=on?'flex':'none';
+}
+async function bootProbeOnce(timeoutMs){
+  const ctl=new AbortController();
+  const timer=setTimeout(()=>{ try{ctl.abort();}catch(e){} }, timeoutMs||5000);
+  const t0=Date.now();
+  try{
+    const r=await fetch(bootBase()+'/api/health', {cache:'no-store', signal:ctl.signal});
+    const txt=await r.text();
+    let js=null; try{ js=JSON.parse(txt); }catch(e){}
+    return {ok: r.ok && !!js && js.ok===true, status:r.status, ms:Date.now()-t0, data:js};
+  }catch(e){
+    return {ok:false, status:0, ms:Date.now()-t0,
+            err:(e && e.name==='AbortError') ? '请求超时' : '网络不通（可能服务没开 / 不在同一网络 / 被拦）'};
+  }finally{ clearTimeout(timer); }
+}
+async function bootCheck(){
+  const gate=$('bootGate'); if(gate) gate.style.display='flex';
+  bootShowActions(false);
+  const tries=3;
+  let last=null;
+  for(let i=1;i<=tries;i++){
+    bootSay(i===1?'正在检查服务器连接…':'正在重新检查（第 '+i+'/'+tries+' 次）…',
+            '正在尝试：'+bootBase()+'/api/health', (i-1)/tries*60+10, false);
+    last=await bootProbeOnce(5000);
+    if(last.ok){
+      const v=(last.data && last.data.version)||'?';
+      bootSay('连接正常','TMB v'+v+' · '+last.ms+' ms · '+bootBase(), 100, false);
+      await new Promise(r=>setTimeout(r,220));
+      if(gate) gate.style.display='none';
+      return true;
+    }
+    bootSay('第 '+i+' 次没连上'+(last.status?('（HTTP '+last.status+'）'):''),
+            (last.err||'服务器没有正常响应')+' · '+bootBase(), i/tries*100, false);
+    if(i<tries) await new Promise(r=>setTimeout(r,900));
+  }
+  bootSay('连不上这台服务器',
+          (last && (last.err || ('HTTP '+last.status))) + ' · 已试 3 次 · '+bootBase(), 100, true);
+  bootShowActions(true);
+  return false;
+}
+async function bootRetryNow(){
+  const ok=await bootCheck();
+  if(ok){ await boot(); }
+}
+
+async function enterApp(user){
+  applyMe(user); hideLoginGate();
+  await load(); loadPorts(); initUpdates(); pollControl();
 }
 async function boot(){
+  if(!(await bootCheck())){ return; }
+  // v15.8：只有明确勾了「记住这台设备」才允许用本机残留的 token 自动进入
+  const remembered = localStorage.getItem(REMEMBER_KEY)==='1';
+  const stored = localStorage.getItem('tmb_token') || '';
+  if(remembered && stored){
+    AUTH_TOKEN = stored;
+    const me=await api('/api/auth/me');
+    if(me && me.ok && me.user){
+      const rem=$('lgRemember'); if(rem) rem.checked=true;
+      await enterApp(me.user);
+      return;
+    }
+    AUTH_TOKEN=''; localStorage.removeItem('tmb_token');
+  }
+  // 默认：一律回到登录页，别把管理员账号直接顶上去
+  AUTH_TOKEN=''; localStorage.removeItem('tmb_token');
+  try{ sessionStorage.removeItem('tmb_token'); }catch(e){}
+  ME=null;
+  const rem=$('lgRemember'); if(rem) rem.checked=false;
+  showLoginGate();
+  return;
+}
+
+async function bootOld(){
+  if(!(await bootCheck())){ return; }
   const me=await api('/api/auth/me');
   if(me && me.ok && me.user && AUTH_TOKEN){
-    resetClientData();                 // v10.7：换账号先把上一个账号的页面数据清干净
-    applyMe(me.user);
-    await load();                      // 先拉完自己的数据，再掀开登录门，避免露出旧账号内容
-    hideLoginGate();
-    loadPorts(); initUpdates(); pollControl();
+    applyMe(me.user); hideLoginGate();
+    await load(); loadPorts(); initUpdates(); pollControl();
   }else{
     AUTH_TOKEN=''; localStorage.removeItem('tmb_token');
     showLoginGate();
@@ -1055,32 +1274,28 @@ async function doLogin(){
   const r=await api('/api/auth/login', {key:key, password:pwd});
   $('lgGo').disabled=false; $('lgGo').textContent='进入 TMB';
   if(r && r.ok && r.token){
-    AUTH_TOKEN=r.token; localStorage.setItem('tmb_token', r.token);
+    AUTH_TOKEN=r.token;
+    const remember = !!($('lgRemember') && $('lgRemember').checked);
+    try{
+      if(remember){ localStorage.setItem('tmb_token', r.token); localStorage.setItem(REMEMBER_KEY,'1'); }
+      else { localStorage.removeItem('tmb_token'); localStorage.removeItem(REMEMBER_KEY); sessionStorage.setItem('tmb_token', r.token); }
+    }catch(e){}
     $('lgKey').value=''; $('lgPwd').value='';
-    await boot();
+    let who = (r && r.user) || {name:(r&&r.name)||'用户', role:(r&&r.role)||'user'};
+    try{
+      const me2 = await api('/api/auth/me');
+      if(me2 && me2.ok && me2.user) who = me2.user;
+    }catch(e){}
+    await enterApp(who);
   }else{ err.textContent=(r && r.error)||'登录失败'; err.style.display='block'; }
-}
-function resetClientData(){
-  S=null; cur=null; knownIds=null; freshIds=new Set(); CH=null; SCH=null; USERS=null; PORTS=null;
-  onlyWithMail=false; onlyUnread=false; folderOpen=false; portsOpen=false;
-  ['btnOnlyMail','btnOnlyUnread'].forEach(id=>{ const b=$(id); if(b) b.classList.remove('on'); });
-  const accs=$('accs'); if(accs) accs.innerHTML='';
-  const ih=$('inboxHead'); if(ih) ih.innerHTML='';
-  const ib=$('inbox'); if(ib){ ib.className='empty'; ib.textContent='选一个地址'; }
-  const lt=$('latest'); if(lt){ lt.style.display='none'; lt.innerHTML=''; }
-  const stat=$('stat'); if(stat) stat.textContent='加载中…';
-  const em=$('emgBar'); if(em) em.style.display='none';
-  const cb=$('ctrlBar'); if(cb) cb.style.display='none';
-  const cw=$('ctrlWatch'); if(cw) cw.style.display='none';
-  ['usersModal','traceModal','addMailModal','modal','portsPanel'].forEach(id=>{ const el=$(id); if(el) el.style.display='none'; });
-  modalOpen=false;
 }
 async function doLogout(){
   try{ await api('/api/auth/logout', {}); }catch(e){}
-  AUTH_TOKEN=''; localStorage.removeItem('tmb_token'); ME=null;
+  AUTH_TOKEN=''; localStorage.removeItem('tmb_token'); localStorage.removeItem(REMEMBER_KEY); ME=null;
+  try{ sessionStorage.removeItem('tmb_token'); }catch(e){}
+  const rem=$('lgRemember'); if(rem) rem.checked=false;
   document.body.classList.remove('role-user');
   const wt=$('whoTag'); if(wt) wt.style.display='none';
-  resetClientData();                   // v10.7：退出时清掉内存里的地址/邮件/日志，换号登录不串数据
   showLoginGate();
 }
 let USERS=null;
@@ -1195,13 +1410,13 @@ function spawnNoSvc(center){
   const kids=p.querySelectorAll('.nosvc');
   if(!center && kids.length>=8) return;
   const el=document.createElement('div'); el.className='nosvc';
-  const w=330,h=118, vw=p.clientWidth||window.innerWidth, vh=p.clientHeight||window.innerHeight;
+  const w=340,h=142, vw=p.clientWidth||window.innerWidth, vh=p.clientHeight||window.innerHeight;
   let x,y;
   if(center){ x=Math.round((vw-w)/2); y=Math.round((vh-h)/2); el.style.zIndex='90'; }
   else { x=Math.round(30+Math.random()*Math.max(1,vw-w-60)); y=Math.round(64+Math.random()*Math.max(1,vh-h-100)); el.style.zIndex=String(5+Math.floor(Math.random()*10)); }
   el.style.left=Math.max(4,x)+'px'; el.style.top=Math.max(4,y)+'px';
-  el.innerHTML='<div class="nosvc-t"><span>无服务 — 服务控制台</span><span class="nosvc-x">✕</span></div>'+
-    '<div class="nosvc-b"><div class="nosvc-i">⛔</div><div>无服务，请查看服务 C 盘运行是否正常。<br>错误代码：X3000—X07</div></div>'+
+  el.innerHTML='<div class="nosvc-t"><span>无服务</span><span class="nosvc-x">✕</span></div>'+
+    '<div class="nosvc-b"><div class="nosvc-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M8.6 8.6l6.8 6.8"/><path d="M15.4 8.6l-6.8 6.8"/></svg></div><div class="nosvc-txt">无服务，请查看服务 C 盘运行是否正常。<br>错误代码：X3000—X07</div></div>'+
     '<div class="nosvc-f"><button>确定</button></div>';
   el.addEventListener('click', ev=>{ if(ev.target.closest('.nosvc-x') || ev.target.closest('button')){ el.remove(); } });
   p.appendChild(el);
@@ -1218,19 +1433,19 @@ async function banRefresh(){
     // 已解封（普通用户访问 /api/ban/status 会被 403）：刷新回正常界面
     if(d.code!=='unauthorized'){ location.reload(); return; }
   }
-  const cnt=$('bnCount'), lab=$('bnCntLabel'), des=$('bnDestroyed'), btn=$('bnFbBtn'), fb=$('bnFbState'), prog=$('bnProg');
+  const cnt=$('bnCount'), lab=$('bnCntLabel'), des=$('bnDestroyed'), btn=$('bnFbBtn'), fb=$('bnFbState'), prog=$('bnProg'), unit=$('bnUnit');
   if(banState==='counting'){
     const n=(d && d.seconds_left!=null)?d.seconds_left:0;
-    lab.textContent='密钥销毁倒计时'; cnt.style.display='inline'; cnt.textContent=n;
+    lab.textContent='密钥销毁倒计时'; cnt.style.display='inline'; cnt.textContent=n; if(unit) unit.style.display='inline';
     prog.style.width=Math.max(0,Math.min(100,(n/15)*100))+'%';
     des.style.display='none';
   } else if(banState==='frozen'){
-    lab.textContent='已向管理员反馈 · 销毁倒计时已暂停 · 密钥停止销毁'; cnt.style.display='none'; prog.style.width='0%';
+    lab.textContent='已向管理员反馈 · 销毁倒计时已暂停 · 密钥停止销毁'; cnt.style.display='none'; if(unit) unit.style.display='none'; prog.style.width='0%';
     des.style.display='none';
-    btn.disabled=true; btn.textContent='✓ 已反馈'; fb.textContent='等待管理员解封…（解封后自动恢复）';
+    btn.disabled=true; btn.textContent='已反馈'; fb.textContent='等待管理员解封…（解封后自动恢复）';
   } else if(banState==='destroyed'){
-    lab.textContent=''; cnt.style.display='none'; prog.style.width='0%'; des.style.display='block';
-    if(!btn.disabled){ btn.disabled=true; btn.textContent='✕ 服务已停止'; }
+    lab.textContent=''; cnt.style.display='none'; if(unit) unit.style.display='none'; prog.style.width='0%'; des.style.display='block';
+    if(!btn.disabled){ btn.disabled=true; btn.textContent='服务已停止'; }
     fb.textContent='';
   }
 }
@@ -1240,7 +1455,7 @@ function showBanScreen(name){
   try{ if(msim){ exitMaint(); } }catch(e){}
   $('banPage').style.display='flex';
   try{ document.body.style.overflow='hidden'; }catch(e){}
-  $('bnFbBtn').disabled=false; $('bnFbBtn').textContent='📨 向管理员反馈'; $('bnFbState').textContent='';
+  $('bnFbBtn').disabled=false; $('bnFbBtn').textContent='向管理员反馈'; $('bnFbState').textContent='';
   $('bnDestroyed').style.display='none'; $('bnStripOpen').style.display='none'; bnStripOpen=false;
   banState='counting';
   banRefresh();
@@ -1254,10 +1469,10 @@ async function banFeedbackClick(){
   b.disabled=true; b.textContent='发送中…';
   const r=await api('/api/ban/feedback', {text:'（被封禁用户点击了「向管理员反馈」）'});
   if(r && r.ok){
-    b.textContent='✓ 已反馈'; toast('已反馈给管理员，销毁已暂停','ok');
+    b.textContent='已反馈'; toast('已反馈给管理员，销毁已暂停','ok');
     banRefresh();
   } else {
-    b.disabled=false; b.textContent='📨 向管理员反馈';
+    b.disabled=false; b.textContent='向管理员反馈';
     uiAlert((r&&r.error)||'反馈发送失败');
   }
 }
@@ -1283,11 +1498,51 @@ async function loadWatch(uid){
     '<div class="cwnow">'+(rec.at?('现在：'+esc(rec.page||'')+(rec.detail?(' · '+esc(rec.detail)):'')+(rec.addr?('　📮 '+esc(rec.addr)):'')+'　('+_tstr(rec.at)+')'):'（暂时没采到动作）')+'</div>'+
     ev.map(x=>'<div class="cwev"><span class="cwt">'+_tstr(x.at)+'</span><span>'+esc(x.text)+'</span></div>').join('');
 }
+let _mbTimer=null, _mbShown=false;
+function showMaintBlock(remain){
+  const b=$('maintBlock'); if(!b) return;
+  b.style.display='flex';
+  if(_mbShown){ var el=$('mbLeft'); if(el) el.textContent = remain>0 ? ('预计 '+Math.floor(remain/60)+' 分 '+(remain%60)+' 秒后恢复') : '即将恢复…'; return; }
+  _mbShown=true;
+  let r=remain;
+  const upd=()=>{ const el=$('mbLeft'); if(!el) return; el.textContent = r>0 ? ('预计 '+Math.floor(r/60)+' 分 '+(r%60)+' 秒后恢复') : '即将恢复…'; r--; };
+  upd(); clearInterval(_mbTimer); _mbTimer=setInterval(upd, 1000);
+}
+function hideMaintBlock(){
+  const b=$('maintBlock'); if(b && b.style.display!=='none'){ b.style.display='none'; _mbShown=false; clearInterval(_mbTimer); _mbTimer=null; }
+}
 let CTRL_ON=false;
+let LIKE_TOTAL=0;
+function bcSeenKey(){ return 'tmb_bc_seen:' + ((ME && ME.name) || ''); }
+function bcSeenGet(){ try{ return localStorage.getItem(bcSeenKey())||''; }catch(e){ return ''; } }
+function bcSeenSet(v){ try{ localStorage.setItem(bcSeenKey(), v); }catch(e){} }
+function showBroadcast(bc){
+  const m=$('bcModal'); if(!m) return;
+  $('bcBody').textContent=bc.text||'';
+  let ts='';
+  try{ const dd=new Date((bc.at||0)*1000); const p=n=>('0'+n).slice(-2); ts=p(dd.getHours())+':'+p(dd.getMinutes()); }catch(e){}
+  $('bcMeta').textContent=(bc.by||'管理员')+' · '+ts;
+  m.style.display='flex';
+}
+async function clickLike(){
+  const r=await api('/api/like', {});
+  if(r && r.ok){ LIKE_TOTAL=r.total; const ln=$('likeNum'); if(ln) ln.textContent=String(r.total); toast('已点赞 👍 当前共 '+r.total+' 个赞','ok'); }
+  else if(r && r.error){ toast(r.error,'warn'); }
+  else { toast('点赞失败','warn'); }
+}
 async function pollControl(){
   if(!ME) return;
   const d=await api('/api/control');
   if(!d || d.active===undefined) return;
+  if(typeof d.likes === 'number'){ LIKE_TOTAL=d.likes; const ln=$('likeNum'); if(ln) ln.textContent=String(d.likes); }
+  if(d.broadcast && d.broadcast.id && String(d.broadcast.id)!==bcSeenGet()){
+    bcSeenSet(String(d.broadcast.id));
+    if(ME && ME.role!=='admin'){ showBroadcast(d.broadcast); }
+  }
+  if(ME.role!=='admin'){
+    if(d.maintenance && d.maintenance.on){ showMaintBlock(d.maintenance.remaining||0); }
+    else { hideMaintBlock(); }
+  }
   const bar=$('ctrlBar');
   if(ME.role==='admin'){
     if(d.active){
@@ -1326,7 +1581,7 @@ async function ctrlBarClick(e){
 /* ---------------- 10. 事件绑定 & 启动 ---------------- */
 function closeAllModals(){
   if(modalOpen) closeModal();
-  ['keyModal','srvModal','mailModal','maintReqModal','addMailModal','traceModal','usersModal'].forEach(id=>{ const el=$(id); if(el && el.style.display!=='none') el.style.display='none'; });
+  ['keysModal','keyModal','srvModal','mailModal','maintReqModal','addMailModal','traceModal','usersModal'].forEach(id=>{ const el=$(id); if(el && el.style.display!=='none') el.style.display='none'; });
   const dm=$('dlgModal'); if(dm && dm.style.display!=='none') dlgClose(false);
   if(fbOpen) toggleFeedback();
 }
@@ -1341,8 +1596,15 @@ function bind(){
   // 顶部按钮
   $('btnNew').addEventListener('click', mk);
   $('btnUpdates').addEventListener('click', ()=>openUpdates());
-  $('btnMaint').addEventListener('click', openMaint);
-  $('btnSite').addEventListener('click', openSite);
+  $('btnKeys').addEventListener('click', openKeys);
+  $('btnLaunch').addEventListener('click', launchSite);
+  $('poolGen1').addEventListener('click', function(){ poolGen(1); });
+  $('poolGen5').addEventListener('click', function(){ poolGen(5); });
+  $('poolCopyAll').addEventListener('click', poolCopyAll);
+  $('poolRotateAll').addEventListener('click', poolRotateAll);
+  $('poolList').addEventListener('click', poolClick);
+  $('poolUsers').addEventListener('click', poolClick);
+  $('keysClose').addEventListener('click', ()=>{ $('keysModal').style.display='none'; });
   $('btnMail').addEventListener('click', openMail);
   $('btnSrv').addEventListener('click', openSrv);
   $('btnPorts').addEventListener('click', togglePorts);
@@ -1351,7 +1613,6 @@ function bind(){
   $('btnCopyAll').addEventListener('click', copyAllAddrs);
   $('btnReadAll').addEventListener('click', markAllRead);
   $('btnOnlyMail').addEventListener('click', toggleOnlyMail);
-  $('btnOnlyUnread').addEventListener('click', toggleOnlyUnread);
   $('btnPortCheck').addEventListener('click', checkPorts);
 
   // 左侧反馈
@@ -1416,12 +1677,7 @@ function bind(){
   $('updClose').addEventListener('click', closeModal);
   $('modal').addEventListener('click', e=>{ if(e.target===$('modal')) closeModal(); });
   ['changelog','bugs','logs'].forEach(k=>$('tabBtn-'+k).addEventListener('click', ()=>showTab(k)));
-  // 维护 / 卡密 / 服务器 / 写信 / 添加邮件 / 回溯
-  $('reqClose').addEventListener('click', closeReq); $('reqCancel').addEventListener('click', closeReq); $('reqSend').addEventListener('click', sendMaintReq);
-  $('maintReqModal').addEventListener('click', e=>{ if(e.target===$('maintReqModal')) closeReq(); });
-  $('keyClose').addEventListener('click', closeKeyModal); $('keyCancel').addEventListener('click', closeKeyModal); $('keySubmit').addEventListener('click', submitKey);
-  $('keyModal').addEventListener('click', e=>{ if(e.target===$('keyModal')) closeKeyModal(); });
-  $('keyInput').addEventListener('keydown', e=>{ if(e.key==='Enter') submitKey(); });
+  // 服务器 / 写信 / 添加邮件 / 回溯（v15.5：维护与施工现场入口已移除）
   $('srvClose').addEventListener('click', closeSrv); $('srvSame').addEventListener('click', useSameOrigin); $('srvGo').addEventListener('click', connectSrv);
   $('srvModal').addEventListener('click', e=>{ if(e.target===$('srvModal')) closeSrv(); });
   $('mailClose').addEventListener('click', closeMail); $('mailCancel').addEventListener('click', closeMail); $('mailSendBtn').addEventListener('click', doSend);
@@ -1430,7 +1686,6 @@ function bind(){
   $('addMailModal').addEventListener('click', e=>{ if(e.target===$('addMailModal')) closeAddMail(); });
   $('traceClose').addEventListener('click', closeMsgTrace);
   $('traceModal').addEventListener('click', e=>{ if(e.target===$('traceModal')) closeMsgTrace(); });
-  $('msExit').addEventListener('click', exitMaint);
 
   $('ctrlBar').addEventListener('click', ctrlBarClick);
   $('bnFbBtn').addEventListener('click', banFeedbackClick);
@@ -1449,7 +1704,30 @@ function bind(){
   document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeAllModals(); });
 }
 
+/* 公网地址：tunnel_keep.py 写 tunnel.json，/api/tunnel 读出来；有地址才显示，点一下复制 */
+async function loadTunnel(){
+  try{
+    const t = await api('/api/tunnel');
+    const el = $('pubTag'); if(!el) return;
+    if(t && t.url){
+      el.style.display=''; el.dataset.url=t.url;
+      el.textContent='🌐 '+(t.host||t.url.replace(/^https?:\/\//,''))+(t.ok?'':' · 重连中');
+      el.title='公网地址（点击复制）：'+t.url;
+    }else{ el.style.display='none'; }
+  }catch(e){}
+}
+$('pubTag').addEventListener('click', function(){ const u=this.dataset.url; if(u) copyText(u, '公网地址已复制：'+u); });
+loadTunnel(); setInterval(loadTunnel, 30000);
+try{ const vEl=document.querySelector('.ver'); if(vEl) vEl.textContent='v'+APP_VER; }catch(e){}
 bind();
+$('bootRetry').addEventListener('click', bootRetryNow);
+$('bootSrvBtn').addEventListener('click', function(){
+  // 自检失败时也能改服务器地址：直接开「服务器」弹窗
+  const g=$('bootGate'); if(g) g.style.display='none';
+  openSrv();
+});
 boot();
 setInterval(()=>{ if(ME){ load(); if(portsOpen) loadPorts(); } }, 15000);
 setInterval(pollControl, 2500);
+$('likeBtn').addEventListener('click', clickLike);
+$('bcOk').addEventListener('click', ()=>{ const m=$('bcModal'); if(m) m.style.display='none'; });
