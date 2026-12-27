@@ -1,6 +1,6 @@
 // Cloudflare Pages Function：/api/* 由 Cloudflare 边缘转发到云主机 TMB 服务
 // 带重试：pinggy 免费隧道偶发抖动时，自动再试，避免前端拿到 520 页面
-const ORIGIN = "https://loxsr-182-92-95-43.run.pinggy-free.link";
+const ORIGIN = "https://gpald-182-92-95-43.run.pinggy-free.link";
 
 async function proxy(request) {
   const url = new URL(request.url);
