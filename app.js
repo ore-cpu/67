@@ -10,7 +10,7 @@ const $ = id => document.getElementById(id);
 let API = localStorage.getItem('po_api') || '';
 let AUTH_TOKEN = localStorage.getItem('tmb_token') || '';
 let ME = null;
-const APP_VER = '10.7';   // 与 changelog.json 的 current 对应；服务端版本不一致时自动刷新兼容
+const APP_VER = '10.6';   // 与 changelog.json 的 current 对应；服务端版本不一致时自动刷新兼容
 const PTXT = {ok:'正常', bug:'有Bug', down:'断线'};
 
 function esc(s){
